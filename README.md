@@ -29,13 +29,24 @@ Verdrahtung (nur Empfang):
 
 | Kessel (RJ45) | Aderfarbe | DB9-Loch | weiter |
 |---|---|---|---|
-| Pin 6 (TX des Kessels, sendet die Daten) | gelb | 2 | MAX3232, RS232-Eingang, dann RXD an **GPIO16** des ESP32 |
+| Pin 6 (TX) | gelb | 2 | MAX3232, RS232-Eingang, dann RXD an **GPIO16** des ESP32 |
 | Pin 8 (GND) | weiß | 5 | GND des MAX3232 und des ESP32 |
-| Pin 5 (RX des Kessels, Empfangsseite) | nicht angeschlossen | - | nichts senden |
+| Pin 5 (RX) | nicht angeschlossen | - | nichts senden |
 
 Der MAX3232 bekommt 3,3 V vom ESP32. Der ESP32 hat ein eigenes 5-V-USB-Netzteil. In der YAML stehen `rx_pin: GPIO16` und `tx_pin: GPIO17`. GPIO17 bleibt unbeschaltet, weil nur gelesen wird. UART: 19200 Baud, 8N1.
 
 ![Verdrahtung](docs/verdrahtung.svg)
+
+### Der Adapter
+
+Verwendet wird ein fertiger Adapter RJ45-Buchse auf DB9 (Buchse) mit losen, bunten Adern und Crimpkontakten. Die Adern werden von Hand in die DB9-Löcher gesteckt. Gebraucht werden nur zwei: gelb (Pin 6) und weiß (Pin 8).
+
+![Adapter RJ45 auf DB9 mit losen Adern](docs/adapter-rj45-db9.jpg)
+
+Die Aderfarben des Adapters laut Hersteller (Pin 1 bis 8: blau, orange, schwarz, rot, grün, gelb, braun, weiß). Prüfe die Farben bei deinem Adapter mit dem Durchgangsprüfer nach, bevor du etwas einsteckst.
+
+![Pinbelegung des Adapters](docs/adapter-pinbelegung.jpg)
+
 
 Hinweis zum Modul: Die TTL-Pins eines MAX3232-Moduls sind je nach Hersteller aus Sicht des Moduls oder des Mikrocontrollers mit TXD/RXD beschriftet. Entscheidend ist der Pin, an dem die Daten aus dem Modul herauskommen (TTL-Ausgang). Er geht an GPIO16. Kommen keine Daten an, bei ausgeschaltetem Kessel die beiden TTL-Leitungen tauschen.
 
