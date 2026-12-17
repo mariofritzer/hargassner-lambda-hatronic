@@ -35,7 +35,7 @@ Verdrahtung (nur Empfang):
 
 Der MAX3232 bekommt 3,3 V vom ESP32. Der ESP32 hat ein eigenes 5-V-USB-Netzteil. In der YAML stehen `rx_pin: GPIO16` und `tx_pin: GPIO17`. GPIO17 bleibt unbeschaltet, weil nur gelesen wird. UART: 19200 Baud, 8N1.
 
-![Verdrahtung](docs/verdrahtung.svg)
+![Verdrahtung](docs/verdrahtung-rev-d.svg)
 
 ### Der Adapter
 
