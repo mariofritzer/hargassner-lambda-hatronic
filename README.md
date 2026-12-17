@@ -37,6 +37,10 @@ Der MAX3232 bekommt 3,3 V vom ESP32. Der ESP32 hat ein eigenes 5-V-USB-Netzteil.
 
 ![Verdrahtung](docs/verdrahtung.svg)
 
+Hinweis zum Modul: Die TTL-Pins eines MAX3232-Moduls sind je nach Hersteller aus Sicht des Moduls oder des Mikrocontrollers mit TXD/RXD beschriftet. Entscheidend ist der Pin, an dem die Daten aus dem Modul herauskommen (TTL-Ausgang). Er geht an GPIO16. Kommen keine Daten an, bei ausgeschaltetem Kessel die beiden TTL-Leitungen tauschen.
+
+Der Plan enthält auch Stückliste, Legende und Schriftfeld (Zeichnung HG-V-001, Revision A).
+
 ## Was der Kessel sendet
 
 Etwa alle 0,65 s kommen Textzeilen (Zeichensatz Latin-1):

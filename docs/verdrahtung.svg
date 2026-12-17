@@ -1,62 +1,173 @@
-<svg viewBox="0 0 900 470" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="14">
-<rect width="900" height="470" fill="#ffffff"/>
-<text x="450" y="28" text-anchor="middle" font-size="18" font-weight="bold">Verdrahtung: Kessel lesen mit ESP32 (nur Empfang)</text>
-<!-- Kessel -->
-<rect x="20" y="60" width="170" height="250" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="2"/>
-<text x="105" y="86" text-anchor="middle" font-weight="bold">Kessel</text>
-<text x="105" y="104" text-anchor="middle" font-size="12">freie obere RJ45-Buchse</text>
-<text x="105" y="120" text-anchor="middle" font-size="12">(Ein-/Ausgabeplatine)</text>
-<circle cx="190" cy="170" r="5" fill="#222"/><text x="175" y="174" text-anchor="end">Pin 5</text>
-<circle cx="190" cy="220" r="5" fill="#222"/><text x="175" y="224" text-anchor="end">Pin 6</text>
-<circle cx="190" cy="270" r="5" fill="#222"/><text x="175" y="274" text-anchor="end">Pin 8 GND</text>
-<!-- Adapter -->
-<rect x="250" y="60" width="150" height="250" rx="8" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
-<text x="325" y="86" text-anchor="middle" font-weight="bold">RJ45 auf DB9</text>
-<text x="325" y="104" text-anchor="middle" font-size="12">Adapter / Kabel</text>
-<circle cx="250" cy="220" r="5" fill="#222"/><circle cx="400" cy="220" r="5" fill="#222"/><text x="385" y="214" text-anchor="end" font-size="12">Loch 2</text>
-<circle cx="250" cy="270" r="5" fill="#222"/><circle cx="400" cy="270" r="5" fill="#222"/><text x="385" y="264" text-anchor="end" font-size="12">Loch 5</text>
-<!-- Drähte -->
-<line x1="190" y1="220" x2="250" y2="220" stroke="#e6b800" stroke-width="5"/>
-<line x1="190" y1="270" x2="250" y2="270" stroke="#bbb" stroke-width="5"/>
-<line x1="190" y1="270" x2="250" y2="270" stroke="#999" stroke-width="1"/>
-<text x="220" y="212" text-anchor="middle" font-size="11">gelb</text>
-<text x="220" y="292" text-anchor="middle" font-size="11">weiß</text>
-<line x1="190" y1="170" x2="226" y2="170" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="325" y="160" text-anchor="middle" fill="#c0392b" font-size="12" font-weight="bold">Pin 5 NICHT anschließen</text>
-<text x="325" y="176" text-anchor="middle" fill="#c0392b" font-size="12">(nichts zum Kessel senden)</text>
-<!-- MAX3232 -->
-<rect x="470" y="60" width="170" height="250" rx="8" fill="#eaf2fb" stroke="#2c6fb7" stroke-width="2"/>
-<text x="555" y="86" text-anchor="middle" font-weight="bold">MAX3232-Modul</text>
-<text x="555" y="104" text-anchor="middle" font-size="12">RS232 (±9 bis 12 V) → 3,3 V</text>
-<circle cx="470" cy="220" r="5" fill="#222"/><text x="482" y="224" font-size="12">RS232-IN</text>
-<circle cx="470" cy="270" r="5" fill="#222"/><text x="482" y="274" font-size="12">GND</text>
-<circle cx="640" cy="220" r="5" fill="#222"/><text x="628" y="224" text-anchor="end" font-size="12">RXD</text>
-<circle cx="640" cy="270" r="5" fill="#222"/><text x="628" y="274" text-anchor="end" font-size="12">GND</text>
-<circle cx="640" cy="170" r="5" fill="#222"/><text x="628" y="174" text-anchor="end" font-size="12">VCC 3,3 V</text>
-<line x1="400" y1="220" x2="470" y2="220" stroke="#e6b800" stroke-width="5"/>
-<line x1="400" y1="270" x2="470" y2="270" stroke="#999" stroke-width="5"/>
-<!-- ESP32 -->
-<rect x="710" y="60" width="170" height="250" rx="8" fill="#eaf7ea" stroke="#2e8b3e" stroke-width="2"/>
-<text x="795" y="86" text-anchor="middle" font-weight="bold">ESP32</text>
-<text x="795" y="104" text-anchor="middle" font-size="12">ESPHome, Home Assistant</text>
-<circle cx="710" cy="220" r="5" fill="#222"/><text x="722" y="224" font-size="12">GPIO16 (RX)</text>
-<circle cx="710" cy="270" r="5" fill="#222"/><text x="722" y="274" font-size="12">GND</text>
-<circle cx="710" cy="170" r="5" fill="#222"/><text x="722" y="174" font-size="12">3V3</text>
-<text x="795" y="244" text-anchor="middle" font-size="11" fill="#555">GPIO17 (TX): frei lassen</text>
-<line x1="640" y1="220" x2="710" y2="220" stroke="#2c6fb7" stroke-width="3"/>
-<line x1="640" y1="270" x2="710" y2="270" stroke="#555" stroke-width="3"/>
-<line x1="640" y1="170" x2="710" y2="170" stroke="#d35400" stroke-width="3"/>
-<!-- USB -->
-<rect x="710" y="360" width="170" height="60" rx="8" fill="#fff8e1" stroke="#b8860b" stroke-width="2"/>
-<text x="795" y="386" text-anchor="middle" font-weight="bold">USB-Netzteil 5 V</text>
-<text x="795" y="404" text-anchor="middle" font-size="12">eigenes Netzteil</text>
-<line x1="795" y1="360" x2="795" y2="310" stroke="#b8860b" stroke-width="3"/>
-<text x="805" y="340" font-size="12">USB-Buchse</text>
-<!-- Hinweise -->
-<text x="20" y="360" font-size="13" font-weight="bold">Wichtig</text>
-<text x="20" y="382" font-size="12">• Kessel vor dem Einstecken ausschalten, nur die freie RJ45-Buchse verwenden.</text>
-<text x="20" y="400" font-size="12">• Keine 5 V aus dem Kessel entnehmen (RJ45, X5, X6).</text>
-<text x="20" y="418" font-size="12">• Port ist RS232 (±9 bis 12 V): nie direkt an den ESP32, immer über den MAX3232.</text>
-<text x="20" y="436" font-size="12">• UART: 19200 Baud, 8N1. Der Kessel sendet etwa alle 0,65 s eine Zeile.</text>
-<text x="20" y="454" font-size="12">• X5 und X6 nicht berühren, das beige Kabel in X6 nicht entfernen.</text>
+<svg viewBox="0 0 1200 860" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+<rect width="1200" height="860" fill="#fff"/>
+<rect x="10" y="10" width="1180" height="840" rx="0" fill="none" stroke="#111" stroke-width="2"/>
+<rect x="16" y="16" width="1168" height="828" rx="0" fill="none" stroke="#111" stroke-width="0.8"/>
+<text x="600" y="48" font-size="20" text-anchor="middle" font-weight="bold" fill="#111" >Verdrahtungsplan: Hargassner-Kessel lesen mit ESP32 (nur Empfang)</text>
+<text x="120" y="100" font-size="13" text-anchor="middle" font-weight="bold" fill="#111" >J1  Kessel</text>
+<rect x="40" y="105" width="160" height="250" rx="0" fill="#fdecea" stroke="#c0392b" stroke-width="2"/>
+<text x="120" y="121" font-size="1" text-anchor="start" font-weight="normal" fill="#111" ></text>
+<circle cx="200" cy="120" r="3.5" fill="#111"/>
+<text x="190" y="124" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 1</text>
+<circle cx="200" cy="150" r="3.5" fill="#111"/>
+<text x="190" y="154" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 2</text>
+<circle cx="200" cy="180" r="3.5" fill="#111"/>
+<text x="190" y="184" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 3</text>
+<circle cx="200" cy="210" r="3.5" fill="#111"/>
+<text x="190" y="214" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 4</text>
+<circle cx="200" cy="240" r="3.5" fill="#111"/>
+<text x="190" y="244" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 5</text>
+<circle cx="200" cy="270" r="3.5" fill="#111"/>
+<text x="190" y="274" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 6</text>
+<circle cx="200" cy="300" r="3.5" fill="#111"/>
+<text x="190" y="304" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 7</text>
+<circle cx="200" cy="330" r="3.5" fill="#111"/>
+<text x="190" y="334" font-size="12" text-anchor="end" font-weight="normal" fill="#111" >Pin 8</text>
+<text x="52" y="124" font-size="10" text-anchor="start" font-weight="normal" fill="#777" >nicht angeschlossen</text>
+<text x="52" y="154" font-size="10" text-anchor="start" font-weight="normal" fill="#777" >nicht angeschlossen</text>
+<text x="52" y="184" font-size="10" text-anchor="start" font-weight="normal" fill="#777" >nicht angeschlossen</text>
+<text x="52" y="214" font-size="10" text-anchor="start" font-weight="normal" fill="#777" >nicht angeschlossen</text>
+<text x="52" y="304" font-size="10" text-anchor="start" font-weight="normal" fill="#777" >nicht angeschlossen</text>
+<text x="52" y="244" font-size="10" text-anchor="start" font-weight="normal" fill="#c0392b" >TX-Seite</text>
+<text x="52" y="274" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >Daten vom Kessel</text>
+<text x="52" y="334" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >GND</text>
+<text x="120" y="374" font-size="10" text-anchor="middle" font-weight="normal" fill="#555" >freie obere RJ45-Buchse</text>
+<text x="120" y="387" font-size="10" text-anchor="middle" font-weight="normal" fill="#555" >Ein-/Ausgabeplatine</text>
+<text x="120" y="400" font-size="10" text-anchor="middle" font-weight="normal" fill="#c0392b" >RS232 ±9…12 V</text>
+<rect x="200" y="105" width="190" height="250" rx="0" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="295" y="100" font-size="13" text-anchor="middle" font-weight="bold" fill="#111" >A1  Adapter RJ45 auf DB9</text>
+<circle cx="390" cy="270" r="3.5" fill="#111"/>
+<text x="384" y="264" font-size="11" text-anchor="end" font-weight="normal" fill="#111" >Loch 2</text>
+<circle cx="390" cy="300" r="3.5" fill="#111"/>
+<text x="384" y="294" font-size="11" text-anchor="end" font-weight="normal" fill="#111" >Loch 3</text>
+<circle cx="390" cy="330" r="3.5" fill="#111"/>
+<text x="384" y="324" font-size="11" text-anchor="end" font-weight="normal" fill="#111" >Loch 5</text>
+<text x="295" y="348" font-size="10" text-anchor="middle" font-weight="normal" fill="#555" >Kabel / Adapter</text>
+<line x1="200" y1="270" x2="390" y2="270" stroke="#e6b800" stroke-width="5"/>
+<line x1="200" y1="270" x2="390" y2="270" stroke="#222" stroke-width="0.8"/>
+<text x="295" y="262" font-size="11" text-anchor="middle" font-weight="normal" fill="#111" >gelb</text>
+<line x1="200" y1="330" x2="390" y2="330" stroke="#bbb" stroke-width="5"/>
+<line x1="200" y1="330" x2="390" y2="330" stroke="#333" stroke-width="0.8"/>
+<text x="295" y="322" font-size="11" text-anchor="middle" font-weight="normal" fill="#111" >weiß</text>
+<line x1="200" y1="240" x2="235" y2="240" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="240" y="243" font-size="16" text-anchor="start" font-weight="bold" fill="#c0392b" >×</text>
+<text x="260" y="244" font-size="11" text-anchor="start" font-weight="bold" fill="#c0392b" >nicht anschließen</text>
+<text x="295" y="304" font-size="10" text-anchor="middle" font-weight="normal" fill="#777" >Loch 3: frei</text>
+<text x="420" y="372" font-size="10" text-anchor="middle" font-weight="normal" fill="#555" >DB9-</text>
+<text x="420" y="384" font-size="10" text-anchor="middle" font-weight="normal" fill="#555" >Steck-</text>
+<text x="420" y="396" font-size="10" text-anchor="middle" font-weight="normal" fill="#555" >verbindung</text>
+<rect x="405" y="105" width="30" height="250" rx="0" fill="none" stroke="#555" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="390" y1="270" x2="450" y2="270" stroke="#111" stroke-width="2"/>
+<line x1="390" y1="300" x2="450" y2="300" stroke="#111" stroke-width="2"/>
+<line x1="390" y1="330" x2="450" y2="330" stroke="#111" stroke-width="2"/>
+<rect x="450" y="105" width="250" height="250" rx="0" fill="#eaf2fb" stroke="#2c6fb7" stroke-width="2"/>
+<text x="575" y="100" font-size="13" text-anchor="middle" font-weight="bold" fill="#111" >U1  MAX3232-Modul</text>
+<text x="575" y="121" font-size="11" text-anchor="middle" font-weight="normal" fill="#111" >RS232 ⇄ 3,3 V TTL</text>
+<circle cx="450" cy="270" r="3.5" fill="#111"/>
+<text x="458" y="264" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >2 RD</text>
+<circle cx="450" cy="300" r="3.5" fill="#111"/>
+<text x="458" y="294" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >3 TD</text>
+<circle cx="450" cy="330" r="3.5" fill="#111"/>
+<text x="458" y="324" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >5 GND</text>
+<polygon points="520,254 520,286 556,270" fill="#fff" stroke="#111" stroke-width="1.5"/>
+<text x="534" y="274" font-size="10" text-anchor="middle" font-weight="normal" fill="#111" >R1</text>
+<line x1="498" y1="270" x2="520" y2="270" stroke="#111" stroke-width="2"/>
+<line x1="556" y1="270" x2="700" y2="270" stroke="#111" stroke-width="2"/>
+<polygon points="556,284 556,316 520,300" fill="#fff" stroke="#111" stroke-width="1.5" transform="translate(0,0)"/>
+<rect x="515" y="283" width="45" height="34" fill="#eaf2fb"/>
+<polygon points="556,284 556,316 520,300" fill="#fff" stroke="#111" stroke-width="1.5"/>
+<text x="542" y="304" font-size="10" text-anchor="middle" font-weight="normal" fill="#111" >T1</text>
+<line x1="498" y1="300" x2="520" y2="300" stroke="#111" stroke-width="2"/>
+<line x1="556" y1="300" x2="700" y2="300" stroke="#888" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="450" y1="330" x2="700" y2="330" stroke="#111" stroke-width="2"/>
+<line x1="450" y1="240" x2="450" y2="240" stroke="#111" stroke-width="2"/>
+<circle cx="700" cy="240" r="3.5" fill="#111"/>
+<text x="692" y="234" font-size="10" text-anchor="end" font-weight="normal" fill="#111" >VCC</text>
+<circle cx="700" cy="270" r="3.5" fill="#111"/>
+<text x="692" y="264" font-size="10" text-anchor="end" font-weight="normal" fill="#111" >TTL-Ausgang (Daten)</text>
+<circle cx="700" cy="300" r="3.5" fill="#111"/>
+<text x="692" y="294" font-size="10" text-anchor="end" font-weight="normal" fill="#111" >TTL-Eingang (nicht benutzt)</text>
+<circle cx="700" cy="330" r="3.5" fill="#111"/>
+<text x="692" y="324" font-size="10" text-anchor="end" font-weight="normal" fill="#111" >GND</text>
+<line x1="640" y1="240" x2="700" y2="240" stroke="#d35400" stroke-width="2"/>
+<text x="575" y="244" font-size="1" text-anchor="start" font-weight="normal" fill="#111" ></text>
+<line x1="560" y1="240" x2="630" y2="240" stroke="#fff" stroke-width="0"/>
+<rect x="820" y="105" width="230" height="250" rx="0" fill="#eaf7ea" stroke="#2e8b3e" stroke-width="2"/>
+<text x="935" y="100" font-size="13" text-anchor="middle" font-weight="bold" fill="#111" >U2  ESP32-DevKit (esp32dev)</text>
+<text x="935" y="121" font-size="11" text-anchor="middle" font-weight="normal" fill="#111" >ESPHome, Home Assistant</text>
+<circle cx="820" cy="240" r="3.5" fill="#111"/>
+<text x="828" y="234" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >3V3</text>
+<circle cx="820" cy="270" r="3.5" fill="#111"/>
+<text x="828" y="264" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >GPIO16 (RX2)</text>
+<circle cx="820" cy="300" r="3.5" fill="#111"/>
+<text x="828" y="294" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >GPIO17 (TX2)</text>
+<circle cx="820" cy="330" r="3.5" fill="#111"/>
+<text x="828" y="324" font-size="10" text-anchor="start" font-weight="normal" fill="#111" >GND</text>
+<text x="1042" y="314" font-size="9" text-anchor="end" font-weight="normal" fill="#777" >nicht benutzt</text>
+<line x1="700" y1="240" x2="820" y2="240" stroke="#d35400" stroke-width="3"/>
+<text x="760" y="232" font-size="11" text-anchor="middle" font-weight="normal" fill="#d35400" >+3,3 V</text>
+<line x1="700" y1="270" x2="820" y2="270" stroke="#2c6fb7" stroke-width="3"/>
+<text x="760" y="262" font-size="11" text-anchor="middle" font-weight="normal" fill="#2c6fb7" >Daten, 3,3 V</text>
+<line x1="700" y1="330" x2="820" y2="330" stroke="#222" stroke-width="3"/>
+<text x="760" y="322" font-size="11" text-anchor="middle" font-weight="normal" fill="#111" >GND</text>
+<text x="710" y="304" font-size="14" text-anchor="start" font-weight="bold" fill="#777" >×</text>
+<text x="800" y="304" font-size="14" text-anchor="end" font-weight="bold" fill="#777" >×</text>
+<rect x="900" y="355" width="70" height="24" rx="0" fill="#ddd" stroke="#555" stroke-width="1.5"/>
+<text x="935" y="371" font-size="11" text-anchor="middle" font-weight="normal" fill="#111" >USB</text>
+<line x1="935" y1="379" x2="935" y2="430" stroke="#b8860b" stroke-width="4"/>
+<rect x="835" y="430" width="200" height="56" rx="0" fill="#fff8e1" stroke="#b8860b" stroke-width="2"/>
+<text x="935" y="452" font-size="12" text-anchor="middle" font-weight="bold" fill="#111" >PS1  USB-Netzteil 5 V</text>
+<text x="935" y="470" font-size="10" text-anchor="middle" font-weight="normal" fill="#111" >eigenes Netzteil, nicht vom Kessel</text>
+<text x="945" y="408" font-size="10" text-anchor="start" font-weight="normal" fill="#b8860b" >5 V über USB-Kabel</text>
+<text x="30" y="428" font-size="13" text-anchor="start" font-weight="bold" fill="#111" >Hinweise</text>
+<text x="30" y="450" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >1  Kessel vor dem Einstecken ausschalten. Nur die freie obere RJ45-Buchse der Ein-/Ausgabeplatine verwenden. X5 und X6</text>
+<text x="44" y="465" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >nicht berühren, beiges Kabel in X6 nicht entfernen.</text>
+<text x="30" y="480" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >2  RJ45 Pin 5 (Richtung Kessel) bleibt unbeschaltet. Nichts zum Kessel senden. GPIO17 (TX) des ESP32 bleibt frei.</text>
+<text x="30" y="495" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >3  Am Kessel liegt RS232 mit ±9 bis 12 V an. Nie direkt an einen ESP32-Pin, immer über den MAX3232 (U1).</text>
+<text x="30" y="510" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >4  Keine 5 V aus dem Kessel entnehmen (RJ45, X5, X6). Der ESP32 hat ein eigenes USB-Netzteil (PS1).</text>
+<text x="30" y="525" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >5  U1 wird mit 3,3 V vom ESP32 versorgt. GND von Kessel (Pin 8), U1 und ESP32 sind verbunden.</text>
+<text x="30" y="540" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >6  Die TTL-Pins des Moduls sind je nach Hersteller aus Sicht des Moduls oder des Mikrocontrollers mit TXD/RXD</text>
+<text x="44" y="555" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >beschriftet. Der Pin, an dem die Daten aus dem Modul herauskommen (TTL-Ausgang), geht an GPIO16. Kommen keine</text>
+<text x="44" y="570" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Daten an, bei ausgeschaltetem Kessel die zwei TTL-Leitungen tauschen.</text>
+<text x="30" y="585" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >7  Schnittstelle: 19200 Baud, 8N1. Der Kessel sendet etwa alle 0,65 s eine Zeile.</text>
+<text x="30" y="620" font-size="13" text-anchor="start" font-weight="bold" fill="#111" >Stückliste</text>
+<text x="30" y="640" font-size="11" text-anchor="start" font-weight="bold" fill="#111" >J1</text>
+<text x="80" y="640" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Kessel, RJ45-Buchse (frei, obere)</text>
+<text x="520" y="640" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Anzahl 1</text>
+<text x="30" y="656" font-size="11" text-anchor="start" font-weight="bold" fill="#111" >A1</text>
+<text x="80" y="656" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Adapter RJ45 auf DB9 (Buchse), nur Pin 6 und 8 verdrahtet</text>
+<text x="520" y="656" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Anzahl 1</text>
+<text x="30" y="672" font-size="11" text-anchor="start" font-weight="bold" fill="#111" >U1</text>
+<text x="80" y="672" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >MAX3232-Pegelwandler-Modul mit DB9-Stecker, 3,3 V</text>
+<text x="520" y="672" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Anzahl 1</text>
+<text x="30" y="688" font-size="11" text-anchor="start" font-weight="bold" fill="#111" >U2</text>
+<text x="80" y="688" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >ESP32-DevKit (esp32dev)</text>
+<text x="520" y="688" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Anzahl 1</text>
+<text x="30" y="704" font-size="11" text-anchor="start" font-weight="bold" fill="#111" >PS1</text>
+<text x="80" y="704" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >USB-Netzteil 5 V mit USB-Kabel</text>
+<text x="520" y="704" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Anzahl 1</text>
+<text x="620" y="620" font-size="13" text-anchor="start" font-weight="bold" fill="#111" >Legende</text>
+<line x1="620" y1="633" x2="660" y2="633" stroke="#e6b800" stroke-width="5"/>
+<text x="670" y="636" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Ader gelb (RJ45 Pin 6 → DB9 Loch 2)</text>
+<line x1="620" y1="649" x2="660" y2="649" stroke="#bbb" stroke-width="5"/>
+<text x="670" y="652" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Ader weiß (RJ45 Pin 8 → DB9 Loch 5)</text>
+<line x1="620" y1="665" x2="660" y2="665" stroke="#2c6fb7" stroke-width="3"/>
+<text x="670" y="668" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Daten 3,3 V TTL</text>
+<line x1="620" y1="681" x2="660" y2="681" stroke="#d35400" stroke-width="3"/>
+<text x="670" y="684" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Versorgung 3,3 V</text>
+<line x1="620" y1="697" x2="660" y2="697" stroke="#222" stroke-width="3"/>
+<text x="670" y="700" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Masse (GND)</text>
+<line x1="620" y1="713" x2="660" y2="713" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="670" y="716" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >nicht anschließen</text>
+<rect x="700" y="730" width="480" height="114" rx="0" fill="none" stroke="#111" stroke-width="1.5"/>
+<line x1="700" y1="768" x2="1180" y2="768" stroke="#111" stroke-width="1"/>
+<line x1="700" y1="806" x2="1180" y2="806" stroke="#111" stroke-width="1"/>
+<line x1="960" y1="768" x2="960" y2="844" stroke="#111" stroke-width="1"/>
+<text x="710" y="756" font-size="12" text-anchor="start" font-weight="bold" fill="#111" >Hargassner Classic 22.3, Lambda Hatronic: Verdrahtungsplan ESP32-Mitleser</text>
+<text x="710" y="786" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Blatt 1 von 1</text>
+<text x="710" y="800" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Maßstab: ohne</text>
+<text x="710" y="824" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Zeichnung: HG-V-001</text>
+<text x="710" y="838" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Revision: A</text>
+<text x="970" y="786" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Datum: 17.12.2026</text>
+<text x="970" y="800" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Quelle: eigene Messungen</text>
+<text x="970" y="824" font-size="11" text-anchor="start" font-weight="normal" fill="#111" >Projekt: hargassner-lambda-hatronic</text>
 </svg>
