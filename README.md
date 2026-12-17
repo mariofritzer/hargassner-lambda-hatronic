@@ -6,6 +6,8 @@ Getestet an einem **Hargassner Classic 22.3** (22 kW, Baujahr 2015) mit der Steu
 
 Der Kessel wird **nur gelesen**, nicht gesteuert.
 
+![Datenweg vom Kessel bis zur Karte](docs/systemuebersicht.svg)
+
 ## Sicherheit (bitte zuerst lesen)
 
 - Kessel vor dem Einstecken ausschalten und nur die **freie** RJ45-Buchse an der Ein-/Ausgabeplatine verwenden.
@@ -102,17 +104,41 @@ Die Bilder zeigen die Karte mit Beispielwerten (Leistungsbrand), nicht mit echte
 
 ![Felder](docs/karte-felder.png)
 
+**Die Statuskachel in verschiedenen Zuständen** (Hintergrund und Effekt ändern sich mit dem Kesselstatus):
+
+![Statuskachel](docs/kesselstatus-kacheln.png)
+
+**Beispiel: Reinigung läuft** (Putzmotor 1,8 A, blaue Statuskachel):
+
+![Reinigung](docs/karte-reinigung.png)
+
+**Beispiel: Störung** (die Störlampe wird rot und blinkt, auch die Kachel in den Schaltzuständen):
+
+![Störung](docs/karte-stoerung.png)
+
 **Werkzeuge und Filter**
 - **Alle, Unbekannte, Geändert, Bekannte:** Filtert die Felder. „Geändert“ zeigt Felder, die sich in den letzten 60 Sekunden verändert haben.
-- **Suchen:** Findet nach Nummer, Name oder Beschreibung.
+- **Suchen:** Findet nach Nummer, Name oder Beschreibung. Im Bild die Suche nach „saug“:
+
+![Suche](docs/karte-suche.png)
+
+- **Unbekannte:** Zeigt nur Felder, die noch nicht sicher zugeordnet sind. Das ist die Arbeitsansicht zum Entschlüsseln.
+
+![Unbekannte Felder](docs/karte-unbekannte.png)
 - **Seit 24 h unverändert ausblenden:** Blendet alle Felder aus, die sich einen Tag lang nicht bewegt haben (konstante Platzhalter).
 - **Momentaufnahme speichern:** Merkt den Zustand aller Felder. Danach etwas am Kessel ändern (zum Beispiel Handbetrieb) und mit „nur Geänderte zeigen“ sehen, welche Felder reagiert haben. „Löschen“ verwirft die Momentaufnahme.
 - **Tagesübersicht, Vergleich, Notizen:** Schalten die Bereiche „Heute“, die Momentaufnahme-Leiste und die Notizfunktion ein oder aus.
 - **Notizen:** Bei eingeschalteten Notizen erscheint an jeder Kachel ein Stiftsymbol, damit lässt sich zu einem Feld ein eigener Text speichern (zum Beispiel „Display zeigt 7,2“).
 - **Werte kopieren:** Kopiert alle aktuellen Werte mit Namen als Text, praktisch zum Weitergeben oder für Auswertungen.
-- **Anordnen:** Die Kacheln bekommen einen gestrichelten Rand. Oben an der Kachel ziehst du am Griff, um sie zu verschieben, unten rechts am Eck, um sie größer oder kleiner zu machen. Ein zweites Mal auf den Knopf („Fertig“) beendet das Anordnen, „Zurücksetzen“ stellt die Standardanordnung her. Reihenfolge, Größen, Notizen und Einstellungen werden im Browser und im HA-Benutzerprofil gespeichert, in dem Layout mit dem Namen aus `layout_name`.
+- **Anordnen:** Die Kacheln bekommen einen gestrichelten Rand. Oben an der Kachel ziehst du am Griff, um sie zu verschieben, unten rechts am Eck, um sie größer oder kleiner zu machen. Im Bild der Anordnen-Modus:
+
+![Anordnen](docs/karte-anordnen.png)
+
+Ein zweites Mal auf den Knopf („Fertig“) beendet das Anordnen, „Zurücksetzen“ stellt die Standardanordnung her. Reihenfolge, Größen, Notizen und Einstellungen werden im Browser und im HA-Benutzerprofil gespeichert, in dem Layout mit dem Namen aus `layout_name`.
 
 ## Felder der `pm`-Zeile (Nummer = Position ab 0)
+
+![Aufbau der pm-Zeile](docs/pm-zeile.svg)
 
 Sicher (bestätigt):
 
@@ -148,6 +174,8 @@ Vermutet: Feld 83 ist der Pelletverbrauch gesamt in kg (etwa 80 % sicher, +1 je 
 
 ### Digitalwörter (hexadezimal, Felder 86 bis 94)
 
+![Digitalwörter und ihre Bits](docs/digitalwoerter.svg)
+
 | Wort | Bit | Bedeutung |
 |---|---|---|
 | 087 | 0x01 / 0x02 | Mischer Heizkreis 1 zu / auf |
@@ -172,6 +200,8 @@ Vermutet: Feld 83 ist der Pelletverbrauch gesamt in kg (etwa 80 % sicher, +1 je 
 Die übrigen Digitalwörter (086, 091 bis 094) sind konstant.
 
 ## Kesselstatus (Feld 0)
+
+![Ablauf der Kesselzustände](docs/kesselstatus-ablauf.svg)
 
 | Code | Bedeutung |
 |---|---|
