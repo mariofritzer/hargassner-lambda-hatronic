@@ -1,0 +1,634 @@
+esphome:
+  name: hargassner
+
+esp32:
+  board: esp32dev
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      id: Haus_alt
+    - ssid: Fritzer73
+      password: !secret wifi_password
+      id: Haus_neu
+  ap:
+    ssid: Hargassner-Setup
+    password: MEIN_PASSWORT_123
+captive_portal:
+
+logger:
+api:
+ota:
+  - platform: esphome
+
+globals:
+  - id: rx_buf
+    type: std::string
+    initial_value: '""'
+  - id: last_tm
+    type: uint32_t
+    initial_value: '0'
+
+uart:
+  id: hg_uart
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+  baud_rate: 19200
+  rx_buffer_size: 2048
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          // Kürzel der z-Meldungen in klares Deutsch (leer = unbekannt)
+          auto klar = [](const std::string &t) -> std::string {
+            if (t == "Entasch Start") return "Entaschung gestartet";
+            if (t == "Entasch Gebl") return "Entaschung: Gebläse für Ausbrand";
+            if (t == "ES Aus") return "Einschubschnecke aus";
+            if (t == "ES Foerdern") return "Einschubschnecke fördert";
+            if (t == "Rost auf 1") return "Rost auf (Hub 1)";
+            if (t == "Rost auf 2") return "Rost auf (Hub 2)";
+            if (t == "Rost zu") return "Rost zu";
+            if (t == "Rost aus") return "Rost aus";
+            if (t == "Rost Check zu") return "Rost-Check: Rost zu";
+            if (t == "Kessel Schieberost Init") return "Schieberost-Initialisierung";
+            if (t == "Kessel Aus") return "Kessel aus";
+            if (t == "Kessel Start") return "Kessel startet";
+            if (t == "Lambdaheizung aus") return "Lambdasonden-Heizung aus";
+            if (t == "Lambdaheizung ein") return "Lambdasonden-Heizung ein";
+            if (t == "Leistungsbrand") return "Leistungsbrand";
+            if (t == "Kessel Sauger Start") return "Pelletsauger startet";
+            if (t == "Kessel Sauger füllen") return "Pelletsauger füllt";
+            if (t == "RS Nachlauf Sauger") return "Raumaustragung: Nachlauf Sauger";
+            if (t == "RS Aus") return "Raumaustragung aus";
+            if (t == "Param Ende") return "Parameterabgleich beendet";
+            return "";
+          };
+          // Kesselstatus-Code in Klartext (laut Hargassner-Datensatzliste)
+          auto status_text = [](int s) -> std::string {
+            switch (s) {
+              case 0: return "Heizung aus (Frostschutzüberwachung)";
+              case 1: return "Pellets nachfüllen in Kürze (Ausbrand)";
+              case 2: return "Pellets nachfüllen (Saugen)";
+              case 3: return "Rost-Check (Rost auf und zu)";
+              case 4: return "Kessel startet";
+              case 5: return "Kessel startet (Variante)";
+              case 6: return "Einschubschnecke fördert (Zündüberwachung)";
+              case 7: return "Zündung";
+              case 9: return "Leistungsbrand";
+              case 10: return "Gluterhaltung";
+              case 11: return "Entaschung einleiten";
+              case 12: return "Entaschung (Ausbrand, 10 min)";
+              case 13: return "Entaschung (Rostbewegung)";
+              case 15: return "Reinigung Start (Rost auf)";
+              case 16: return "Reinigung (Putzmotor)";
+              case 17: return "Reinigung Ende (Rost zu)";
+              default: return "Status " + std::to_string(s) + " (unbekannt)";
+            }
+          };
+          uint8_t c;
+          while (id(hg_uart).available() > 0) {
+            if (!id(hg_uart).read_byte(&c)) break;
+            if (c == '\n' || c == '\r') {
+              std::string l = id(rx_buf);
+              id(rx_buf).clear();
+              if (l.size() < 3) continue;
+              if (l.compare(0, 3, "pm ") == 0) {
+                // Felder als Text zerlegen
+                std::vector<std::string> t;
+                size_t pos = 3;
+                while (pos < l.size()) {
+                  while (pos < l.size() && l[pos] == ' ') pos++;
+                  size_t e = l.find(' ', pos);
+                  if (e == std::string::npos) e = l.size();
+                  if (e > pos) t.push_back(l.substr(pos, e - pos));
+                  pos = e;
+                }
+                auto num = [&](size_t i) -> float {
+                  if (i >= t.size()) return NAN;
+                  char *end = nullptr;
+                  float f = strtof(t[i].c_str(), &end);
+                  return (end == t[i].c_str()) ? NAN : f;
+                };
+                auto hx = [&](size_t i) -> int {
+                  if (i >= t.size()) return -1;
+                  return (int) strtol(t[i].c_str(), nullptr, 16);
+                };
+                if (t.size() > 50) {
+                  // Kesselstatus (Feld 0)
+                  float st = num(0);
+                  if (!std::isnan(st) && st != id(s_status).state) {
+                    id(s_status).publish_state(st);
+                    id(ts_zustand).publish_state(status_text((int) st));
+                  }
+                  id(s_o2).publish_state(num(1));
+                  id(s_kessel).publish_state(num(2));
+                  id(s_rauch).publish_state(num(3));
+                  id(s_aussen).publish_state(num(4));
+                  id(s_aussen_gem).publish_state(num(5));
+                  id(s_vl_hk1).publish_state(num(6));
+                  id(s_vl_hk2).publish_state(num(7));
+                  id(s_vl_hk1_soll).publish_state(num(8));
+                  id(s_vl_hk2_soll).publish_state(num(9));
+                  id(f010).publish_state(num(10));
+                  id(s_fremd).publish_state(num(11));
+                  id(s_foerder).publish_state(num(12));
+                  id(s_kessel_soll).publish_state(num(13));
+                  id(s_raum_hk1).publish_state(num(14));
+                  id(s_raum_hk2).publish_state(num(15));
+                  id(s_i_es).publish_state(num(16));
+                  id(s_i_rs).publish_state(num(17));
+                  id(s_i_rost).publish_state(num(18));
+                  id(s_i_putz).publish_state(num(19));
+                  id(s_saugzug).publish_state(num(20));
+                  id(s_o2_soll).publish_state(num(21));
+                  id(s_luft).publish_state(num(50));
+
+                  // Alle übrigen Felder als Rohwerte: 22 bis 49
+                  sensor::Sensor *g1[] = {
+                    id(f022), id(f023), id(f024), id(f025), id(f026), id(f027), id(f028),
+                    id(f029), id(f030), id(f031), id(f032), id(f033), id(f034), id(f035),
+                    id(f036), id(f037), id(f038), id(f039), id(f040), id(f041), id(f042),
+                    id(f043), id(f044), id(f045), id(f046), id(f047), id(f048), id(f049)
+                  };
+                  for (int k = 0; k < 28; k++) g1[k]->publish_state(num(22 + k));
+
+                  // Alle übrigen Felder als Rohwerte: 51 bis 85
+                  sensor::Sensor *g2[] = {
+                    id(f051), id(f052), id(f053), id(f054), id(f055), id(f056), id(f057),
+                    id(f058), id(f059), id(f060), id(f061), id(f062), id(f063), id(f064),
+                    id(f065), id(f066), id(f067), id(f068), id(f069), id(f070), id(f071),
+                    id(f072), id(f073), id(f074), id(f075), id(f076), id(f077), id(f078),
+                    id(f079), id(f080), id(f081), id(f082), id(f083), id(f084), id(f085)
+                  };
+                  for (int k = 0; k < 35; k++) g2[k]->publish_state(num(51 + k));
+                }
+                if (t.size() > 91) {
+                  // Digitalwörter (Hex): Feld 87 bis 89
+                  int d1 = hx(87);
+                  int d2 = hx(88);
+                  int d3 = hx(89);
+                  if (d1 >= 0) {
+                    id(b_pumpe_hk1).publish_state((d1 & 0x10) != 0);
+                    id(b_pumpe_hk2).publish_state((d1 & 0x20) != 0);
+                    id(b_pumpe_boiler).publish_state((d1 & 0x40) != 0);
+                    id(b_stoerlampe).publish_state((d1 & 0x80) != 0);
+                  }
+                  if (d2 >= 0) {
+                    id(b_netzrelais).publish_state((d2 & 0x10) != 0);
+                    id(b_zuendung).publish_state((d2 & 0x20) != 0);
+                    id(b_sauger).publish_state((d2 & 0x40) != 0);
+                    id(b_lambda).publish_state((d2 & 0x80) != 0);
+                  }
+                  if (d3 >= 0) {
+                    id(b_zuendgeblaese).publish_state((d3 & 0x10) != 0);
+                    id(b_es).publish_state((d3 & 0x40) != 0);
+                  }
+                  // Alle Digitalwörter 86 bis 94 als Zahl (aus Hex)
+                  sensor::Sensor *dg[] = {
+                    id(d086), id(d087), id(d088), id(d089), id(d090),
+                    id(d091), id(d092), id(d093), id(d094)
+                  };
+                  for (int k = 0; k < 9; k++) {
+                    int h = hx(86 + k);
+                    if (h >= 0) dg[k]->publish_state(h);
+                  }
+                  // Rohwerte der Digitalwörter als Text
+                  std::string raw = "";
+                  for (size_t i = 86; i < t.size() && i <= 94; i++) {
+                    raw += t[i];
+                    raw += " ";
+                  }
+                  if (raw != id(ts_digi).state) {
+                    id(ts_digi).publish_state(raw);
+                  }
+                }
+              } else if (l.compare(0, 3, "tm ") == 0) {
+                if (millis() - id(last_tm) > 60000 || id(last_tm) == 0) {
+                  id(last_tm) = millis();
+                  id(ts_kesseluhr).publish_state(l.substr(3));
+                }
+              } else if (l.compare(0, 2, "z ") == 0) {
+                // Latin-1 -> UTF-8
+                std::string out;
+                for (unsigned char ch : l.substr(2)) {
+                  if (ch < 0x80) {
+                    if (ch >= 32) out += (char) ch;
+                  } else {
+                    out += (char) (0xC0 | (ch >> 6));
+                    out += (char) (0x80 | (ch & 0x3F));
+                  }
+                }
+                if (out != id(ts_meldung).state) {
+                  id(ts_meldung).publish_state(out);
+                }
+                std::string zeit = "";
+                std::string txt = out;
+                if (out.size() > 8 && out[2] == ':' && out[5] == ':') {
+                  zeit = out.substr(0, 8);
+                  txt = out.substr(8);
+                }
+                size_t a = txt.find_first_not_of(' ');
+                size_t b = txt.find_last_not_of(' ');
+                txt = (a == std::string::npos) ? "" : txt.substr(a, b - a + 1);
+                bool routine = (txt == "BZ Speichern") ||
+                               (txt.find("berschreitung") != std::string::npos);
+                if (!routine && !txt.empty()) {
+                  std::string k = klar(txt);
+                  if (!k.empty()) {
+                    if (k != id(ts_ereignis).state) {
+                      id(ts_ereignis).publish_state(k);
+                    }
+                  } else {
+                    id(ts_ereignis).publish_state("Unbekannt: " + txt);
+                    id(ts_unbekannt).publish_state(zeit + " " + txt);
+                  }
+                }
+              }
+            } else if (id(rx_buf).size() < 800) {
+              id(rx_buf) += (char) c;
+            }
+          }
+
+text_sensor:
+  - platform: template
+    id: ts_meldung
+    name: "Hargassner Letzte Meldung"
+
+  - platform: template
+    id: ts_ereignis
+    name: "Hargassner Letztes Ereignis"
+
+  - platform: template
+    id: ts_unbekannt
+    name: "Hargassner Unbekannte Meldung"
+
+  - platform: template
+    id: ts_zustand
+    name: "Hargassner Kesselzustand"
+
+  - platform: template
+    id: ts_digi
+    name: "Hargassner Digitalwörter"
+
+  - platform: template
+    id: ts_kesseluhr
+    name: "Hargassner Kesseluhr"
+
+binary_sensor:
+  - platform: template
+    id: b_pumpe_hk1
+    name: "Hargassner Pumpe HK1"
+  - platform: template
+    id: b_pumpe_hk2
+    name: "Hargassner Pumpe HK2"
+  - platform: template
+    id: b_pumpe_boiler
+    name: "Hargassner Boilerpumpe"
+  - platform: template
+    id: b_stoerlampe
+    name: "Hargassner Störlampe"
+    device_class: problem
+  - platform: template
+    id: b_netzrelais
+    name: "Hargassner Netzrelais"
+  - platform: template
+    id: b_zuendung
+    name: "Hargassner Zündung Heizung"
+  - platform: template
+    id: b_sauger
+    name: "Hargassner Pellets-Sauger"
+  - platform: template
+    id: b_lambda
+    name: "Hargassner Lambdasonden-Heizung"
+  - platform: template
+    id: b_zuendgeblaese
+    name: "Hargassner Zündgebläse"
+  - platform: template
+    id: b_es
+    name: "Hargassner Einschubschnecke"
+
+sensor:
+  - platform: wifi_signal
+    name: "Hargassner WLAN"
+    update_interval: 10s
+
+  - platform: template
+    id: s_status
+    name: "Hargassner Kesselstatus Code"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+
+  - platform: template
+    id: s_kessel
+    name: "Hargassner Kesseltemperatur"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_kessel_soll
+    name: "Hargassner Kesseltemperatur Soll"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_rauch
+    name: "Hargassner Rauchgastemperatur"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_aussen
+    name: "Hargassner Außentemperatur"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_aussen_gem
+    name: "Hargassner Außentemperatur gemittelt"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_vl_hk1
+    name: "Hargassner Vorlauf HK1"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_vl_hk2
+    name: "Hargassner Vorlauf HK2"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_vl_hk1_soll
+    name: "Hargassner Vorlauf HK1 Soll"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_vl_hk2_soll
+    name: "Hargassner Vorlauf HK2 Soll"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_raum_hk1
+    name: "Hargassner Raumtemperatur HK1"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_raum_hk2
+    name: "Hargassner Raumtemperatur HK2"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_fremd
+    name: "Hargassner Fremdwärmetemperatur"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_foerder
+    name: "Hargassner Förderung"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_luft
+    name: "Hargassner Luft"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_saugzug
+    name: "Hargassner Saugzug"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_o2
+    name: "Hargassner Abgas-O2"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_o2_soll
+    name: "Hargassner Abgas-O2 Soll"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_i_es
+    name: "Hargassner Strom Einschubschnecke"
+    unit_of_measurement: "mA"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - delta: 2
+
+  - platform: template
+    id: s_i_rs
+    name: "Hargassner Strom Raumaustragung"
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - delta: 0.1
+
+  - platform: template
+    id: s_i_rost
+    name: "Hargassner Strom Rostmotor"
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - delta: 0.1
+
+  - platform: template
+    id: s_i_putz
+    name: "Hargassner Strom Putzmotor"
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - delta: 0.1
+
+  # ---- Feld 10: Boilertemperatur (140 = kein Fühler angeschlossen) ----
+  - {platform: template, id: f010, name: "Hargassner Boilertemperatur", unit_of_measurement: "°C", device_class: temperature, update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+
+  # ---- Neu benannte Felder (bestätigt) ----
+  # 060 Saugsonde (Position der automatischen Umschalteinheit, 1 bis 3), 061 Positionswert der Umschalteinheit
+  # 063/064 Betriebszustand Heizkreis 1/2 (0 aus, 1 Heizen, 2 Absenken)
+  # 076/077 Raumfühler-Schalterstellung Heizkreis 1/2 (0 Uhr, 1 Mond, 2 Sonne)
+  # 082 Laufzeit Einschubschnecke in Minuten, 085 Saugzug-Sollwert
+  # Feld 083 (vermutlich Pelletverbrauch in kg) bleibt bis zur Eichung unbenannt.
+
+  # ---- Noch unbekannte Felder (Zahl = Position in der pm-Zeile, ab 0) ----
+  - {platform: template, id: f022, name: "Hargassner UNBEKANNT Feld 022", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f023, name: "Hargassner UNBEKANNT Feld 023", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f024, name: "Hargassner UNBEKANNT Feld 024", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f025, name: "Hargassner UNBEKANNT Feld 025", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f026, name: "Hargassner UNBEKANNT Feld 026", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f027, name: "Hargassner UNBEKANNT Feld 027", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f028, name: "Hargassner UNBEKANNT Feld 028", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f029, name: "Hargassner UNBEKANNT Feld 029", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f030, name: "Hargassner UNBEKANNT Feld 030", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f031, name: "Hargassner UNBEKANNT Feld 031", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f032, name: "Hargassner UNBEKANNT Feld 032", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f033, name: "Hargassner UNBEKANNT Feld 033", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f034, name: "Hargassner UNBEKANNT Feld 034", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f035, name: "Hargassner UNBEKANNT Feld 035", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f036, name: "Hargassner UNBEKANNT Feld 036", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f037, name: "Hargassner UNBEKANNT Feld 037", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f038, name: "Hargassner UNBEKANNT Feld 038", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f039, name: "Hargassner UNBEKANNT Feld 039", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f040, name: "Hargassner UNBEKANNT Feld 040", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f041, name: "Hargassner UNBEKANNT Feld 041", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f042, name: "Hargassner UNBEKANNT Feld 042", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f043, name: "Hargassner UNBEKANNT Feld 043", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f044, name: "Hargassner UNBEKANNT Feld 044", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f045, name: "Hargassner UNBEKANNT Feld 045", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f046, name: "Hargassner UNBEKANNT Feld 046", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f047, name: "Hargassner UNBEKANNT Feld 047", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f048, name: "Hargassner UNBEKANNT Feld 048", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f049, name: "Hargassner UNBEKANNT Feld 049", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f051, name: "Hargassner UNBEKANNT Feld 051", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f052, name: "Hargassner UNBEKANNT Feld 052", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f053, name: "Hargassner UNBEKANNT Feld 053", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f054, name: "Hargassner UNBEKANNT Feld 054", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f055, name: "Hargassner UNBEKANNT Feld 055", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f056, name: "Hargassner UNBEKANNT Feld 056", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f057, name: "Hargassner UNBEKANNT Feld 057", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f058, name: "Hargassner UNBEKANNT Feld 058", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f059, name: "Hargassner UNBEKANNT Feld 059", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f060, name: "Hargassner Saugsonde", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+  - {platform: template, id: f061, name: "Hargassner Umschalteinheit Positionswert", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+  - {platform: template, id: f062, name: "Hargassner UNBEKANNT Feld 062", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f063, name: "Hargassner Betriebszustand Heizkreis 1", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+  - {platform: template, id: f064, name: "Hargassner Betriebszustand Heizkreis 2", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+  - {platform: template, id: f065, name: "Hargassner UNBEKANNT Feld 065", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f066, name: "Hargassner UNBEKANNT Feld 066", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f067, name: "Hargassner UNBEKANNT Feld 067", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f068, name: "Hargassner UNBEKANNT Feld 068", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f069, name: "Hargassner UNBEKANNT Feld 069", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f070, name: "Hargassner UNBEKANNT Feld 070", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f071, name: "Hargassner UNBEKANNT Feld 071", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f072, name: "Hargassner UNBEKANNT Feld 072", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f073, name: "Hargassner UNBEKANNT Feld 073", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f074, name: "Hargassner UNBEKANNT Feld 074", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f075, name: "Hargassner UNBEKANNT Feld 075", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f076, name: "Hargassner Raumfühler Schalterstellung Heizkreis 1", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+  - {platform: template, id: f077, name: "Hargassner Raumfühler Schalterstellung Heizkreis 2", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+  - {platform: template, id: f078, name: "Hargassner UNBEKANNT Feld 078", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f079, name: "Hargassner UNBEKANNT Feld 079", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f080, name: "Hargassner UNBEKANNT Feld 080", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f081, name: "Hargassner UNBEKANNT Feld 081", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f082, name: "Hargassner Laufzeit Einschubschnecke", update_interval: never, state_class: measurement, accuracy_decimals: 0, unit_of_measurement: "min", filters: [{throttle: 10s}]}
+  - {platform: template, id: f083, name: "Hargassner UNBEKANNT Feld 083", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f084, name: "Hargassner UNBEKANNT Feld 084", update_interval: never, state_class: measurement, accuracy_decimals: 1, entity_category: diagnostic, filters: [{throttle: 10s}]}
+  - {platform: template, id: f085, name: "Hargassner Saugzug Sollwert", update_interval: never, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 10s}]}
+
+  # ---- Digitalwörter (Hex, hier als Zahl). 087 bis 089 sind teilweise bekannt ----
+  - {platform: template, id: d086, name: "Hargassner UNBEKANNT Digitalwort 086", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d087, name: "Hargassner Digitalwort 087", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d088, name: "Hargassner Digitalwort 088", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d089, name: "Hargassner Digitalwort 089", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d090, name: "Hargassner UNBEKANNT Digitalwort 090", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d091, name: "Hargassner UNBEKANNT Digitalwort 091", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d092, name: "Hargassner UNBEKANNT Digitalwort 092", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d093, name: "Hargassner UNBEKANNT Digitalwort 093", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}
+  - {platform: template, id: d094, name: "Hargassner UNBEKANNT Digitalwort 094", update_interval: never, accuracy_decimals: 0, entity_category: diagnostic, filters: [{delta: 0.5}]}

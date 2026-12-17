@@ -1,0 +1,1673 @@
+/* Hargassner Felder Karte v8
+ * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
+ * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
+ * und einer Verbrennungs-Bewertung.
+ *
+ * Karten-YAML:
+ *   type: custom:hargassner-felder-card
+ *   title: Hargassner Felder
+ *   chip_breite: 130
+ *   beschreibung: true
+ *   grid_options:
+ *     columns: full
+ */
+
+const TAG = {
+  s: { icon: "mdi:check", name: "sicher zugeordnet", bg: "rgba(76,175,80,.38)" },
+  u: { icon: "mdi:help", name: "unbekannt, ändert sich", bg: "rgba(255,152,0,.42)" },
+  h: { icon: "mdi:pound", name: "Digitalwort (Hex)", bg: "rgba(156,39,176,.36)" },
+  z: { icon: "mdi:counter", name: "vermutlich Zähler", bg: "rgba(33,150,243,.38)" },
+  k: { icon: "mdi:chart-line", name: "Heizkurve? (Vermutung)", bg: "rgba(233,30,99,.34)" },
+  c: { icon: "mdi:minus", name: "konstant, Platzhalter", bg: "rgba(128,128,128,.28)" },
+};
+
+const BEKANNT = {
+  0: ["Kesselstatus", "Hargassner Kesselstatus Code"],
+  1: ["Abgas-O2", "Hargassner Abgas-O2"],
+  2: ["Kessel", "Hargassner Kesseltemperatur"],
+  3: ["Rauchgas", "Hargassner Rauchgastemperatur"],
+  4: ["Außen", "Hargassner Außentemperatur"],
+  5: ["Außen Ø", "Hargassner Außentemperatur gemittelt"],
+  6: ["Vorlauf Heizkreis 1", "Hargassner Vorlauf HK1"],
+  7: ["Vorlauf Heizkreis 2", "Hargassner Vorlauf HK2"],
+  8: ["Vorlauf Heizkreis 1 Soll", "Hargassner Vorlauf HK1 Soll"],
+  9: ["Vorlauf Heizkreis 2 Soll", "Hargassner Vorlauf HK2 Soll"],
+  10: ["Boiler", "Hargassner Boilertemperatur"],
+  11: ["Fremdwärme", "Hargassner Fremdwärmetemperatur"],
+  12: ["Förderung", "Hargassner Förderung"],
+  13: ["Kessel Soll", "Hargassner Kesseltemperatur Soll"],
+  14: ["Raum Heizkreis 1", "Hargassner Raumtemperatur HK1"],
+  15: ["Raum Heizkreis 2", "Hargassner Raumtemperatur HK2"],
+  16: ["Strom Einschubschnecke", "Hargassner Strom Einschubschnecke"],
+  17: ["Strom Raumaustragung", "Hargassner Strom Raumaustragung"],
+  18: ["Strom Rostmotor", "Hargassner Strom Rostmotor"],
+  19: ["Strom Putzmotor", "Hargassner Strom Putzmotor"],
+  20: ["Saugzug", "Hargassner Saugzug"],
+  21: ["Abgas-O2 Soll", "Hargassner Abgas-O2 Soll"],
+  50: ["Luft", "Hargassner Luft"],
+  60: ["Saugsonde", "Hargassner Saugsonde"],
+  61: ["Umschalteinheit Position", "Hargassner Umschalteinheit Positionswert"],
+  63: ["Betriebszustand Heizkreis 1", "Hargassner Betriebszustand Heizkreis 1"],
+  64: ["Betriebszustand Heizkreis 2", "Hargassner Betriebszustand Heizkreis 2"],
+  76: ["Raumfühler Schalter Heizkreis 1", "Hargassner Raumfühler Schalterstellung Heizkreis 1"],
+  77: ["Raumfühler Schalter Heizkreis 2", "Hargassner Raumfühler Schalterstellung Heizkreis 2"],
+  82: ["Laufzeit Einschubschnecke", "Hargassner Laufzeit Einschubschnecke"],
+  85: ["Saugzug Sollwert", "Hargassner Saugzug Sollwert"],
+  87: ["Digitalwort 087", "Hargassner Digitalwort 087"],
+  88: ["Digitalwort 088", "Hargassner Digitalwort 088"],
+  89: ["Digitalwort 089", "Hargassner Digitalwort 089"],
+};
+
+const BESCHREIBUNG = {
+  1: "Restsauerstoff im Abgas",
+  2: "Kesseltemperatur",
+  3: "Rauchgastemperatur",
+  4: "Außentemperatur",
+  5: "Außentemperatur, gemittelt",
+  6: "Vorlauf Heizkreis 1",
+  7: "Vorlauf Heizkreis 2",
+  8: "Vorlauf-Sollwert Heizkreis 1",
+  9: "Vorlauf-Sollwert Heizkreis 2",
+  10: "Boilertemperatur (140 = kein Fühler)",
+  11: "Fremdwärmetemperatur",
+  12: "Pelletförderung in %: die Einschubschnecke läuft in jedem Zyklus von etwa 10 s so viele Zehntelsekunden wie der Wert (z. B. 40 % = 4 s)",
+  13: "Kessel-Sollwert (72 °C): Start bei 70 °C, Gluterhaltung oder Entaschung bei 76 °C",
+  14: "Raumtemperatur Heizkreis 1, gemessen vom Raumfühler einschließlich Drehknopf-Verstellung (nicht der Sollwert)",
+  15: "Raumtemperatur Heizkreis 2, gemessen vom Raumfühler einschließlich Drehknopf-Verstellung (nicht der Sollwert)",
+  16: "Strom Einschubschnecke",
+  17: "Strom Raumaustragung (bei dir ohne Funktion, immer 0, da keine Raumaustragungsschnecke vorhanden)",
+  18: "Strom Rostmotor",
+  19: "Strom Putzmotor: 1,5 bis 1,9 A für etwa 19 s während der Reinigung (bestätigt)",
+  20: "Drehzahl Saugzug",
+  21: "Sollwert Restsauerstoff",
+  22: "folgt dem Saugzug, meist 13 bis 15 darunter (Bedeutung unbekannt)",
+  23: "38 bis 43, steigt mit der Last, wechselt langsam, im Display „F40“?",
+  24: "ca. 2,4 × Förderung (Leistungswert?), bleibt beim Entaschen stehen",
+  50: "Luft laut Display",
+  51: "folgt dem Saugzug (259–1014): Drehzahl in U/min?",
+  62: "wechselt unregelmäßig 7/8, unbekannt",
+  85: "Saugzug-Sollwert der Regelung: gleich dem Saugzug im Leistungsbrand (bestätigt), sonst 0",
+  82: "Laufzeit der Einschubschnecke in Minuten: +1 je 60 s Laufzeit (bestätigt)",
+  83: "Pelletverbrauch gesamt in kg (Vermutung, ca. 80 % sicher, noch nicht geeicht): +1 kg je etwa 6,5 min Laufzeit der Einschubschnecke; Genauigkeit etwa ±10 bis 20 %",
+  60: "Saugsonde: Position der automatischen Umschalteinheit (AUE), 1 bis 3; die Umschalteinheit wechselt etwa alle 10 Tage die Sonde (bestätigt)",
+  61: "Positionswert der automatischen Umschalteinheit (AUE): etwa 6 bis 7 bei Sonde 1, 71 bei Sonde 2, 130 bei Sonde 3",
+  63: "Betriebszustand Heizkreis 1: 0 = aus, 1 = Heizen, 2 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
+  64: "Betriebszustand Heizkreis 2: 0 = aus, 1 = Heizen, 2 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
+  76: "Schalterstellung am Raumfühler Heizkreis 1: 0 = Uhr, 1 = Mond, 2 = Sonne (bestätigt, Anzeige 18 bis 23 s nach dem Umschalten)",
+  77: "Schalterstellung am Raumfühler Heizkreis 2: 0 = Uhr, 1 = Mond, 2 = Sonne (bestätigt, Anzeige 18 bis 23 s nach dem Umschalten)",
+  86: "Digitalwort, unbekannt",
+  87: "Pumpen, Mischer, Störlampe (Pumpen und Mischer bestätigt, auch Kombinationen wie 53 = beide Mischer zu)",
+  88: "Relais, Sauger, Lambdasonden-Heizung (bestätigt: 0x02 Boilerpumpe 2 / Fernleitungspumpe, 0x04 Raumaustragung 5 s nach Saugerstart, 0x10 Netzrelais, 0x40 Pellets-Sauger, 0x80 Lambdasonden-Heizung; 0x20 Heizelement der Zündung noch nicht gesehen)",
+  89: "Rost, Putzen, Zündgebläse, Einschubschnecke (bestätigt: 0x01 Putzen Freigabe, 0x02 Putzmotor ein, 0x04 Rostmotor ein, 0x08 Rostmotor rückwärts = Rost zu, 0x10 Zündgebläse, 0x20 Einschubschnecke rückwärts, 0x40 Einschubschnecke ein)",
+  90: "Füllstandsmelder (0x02 gesetzt = leer), Saugzuggebläse-Ausgang (0x10), Sicherheitstemperaturbegrenzer (0x01) und externe Anforderung (0x04) unverifiziert; 0x40 ist normal gesetzt und fällt in der Reinigung viermal kurz weg, vermutlich Stellungsschalter der Putzeinrichtung (ca. 70 %)",
+  91: "Fernbedienung? (unverifiziert)",
+  92: "Digitalwort, unbekannt",
+  93: "Digitalwort, unbekannt",
+  94: "Digitalwort, unbekannt",
+};
+
+for (let i = 52; i <= 59; i++) BESCHREIBUNG[i] = "Heizkurvenpunkt? Zweimal vier Werte: 83/100/116/132 und 81/98/114/130 (Vermutung)";
+for (let i = 25; i <= 49; i++) {
+  if (i === 43 || i === 44) continue;
+  BESCHREIBUNG[i] = "konstant: 140 = kein Fühler (wie Boiler), 100 oder 0 = ungenutzt (Vermutung); Fühlerfeld-Gruppen 25–32, 33–40, 41–48";
+}
+for (let i = 65; i <= 81; i++) if (i !== 76 && i !== 77) BESCHREIBUNG[i] = "immer 0, Platzhalter";
+BESCHREIBUNG[84] = "immer 0, Platzhalter";
+
+const EINHEIT = {
+  1: "%", 2: "°C", 3: "°C", 4: "°C", 5: "°C", 6: "°C", 7: "°C", 8: "°C", 9: "°C",
+  10: "°C", 11: "°C", 12: "%", 13: "°C", 14: "°C", 15: "°C", 16: "mA", 17: "A",
+  18: "A", 19: "A", 20: "%", 21: "%", 50: "%", 82: "min", 83: "kg",
+};
+
+// Skala für den Hintergrundbalken: [min, max, Farbe w=warm, p=Prozent, b=blau]
+const SKALA = {
+  2: [0, 95, "w"], 3: [0, 200, "w"], 4: [-20, 35, "w"], 5: [-20, 35, "w"],
+  6: [0, 90, "w"], 7: [0, 90, "w"], 8: [0, 90, "w"], 9: [0, 90, "w"],
+  13: [0, 95, "w"], 12: [0, 100, "p"], 20: [0, 100, "p"], 50: [0, 100, "p"],
+  10: [0, 90, "w"], 11: [0, 90, "w"], 14: [0, 30, "w"], 15: [0, 30, "w"],
+  1: [0, 21, "b"], 21: [0, 21, "b"],
+};
+
+const STATUS_KURZ = {
+  0: "Aus", 1: "Ausbrand", 2: "Saugen", 3: "Rost-Check", 4: "Kessel Start",
+  5: "Kessel Start (5)", 6: "Zündüberwachung", 7: "Zündung", 8: "Status 8",
+  9: "Leistungsbrand", 10: "Gluterhaltung", 11: "Entaschung", 12: "Entaschung Ausbrand",
+  13: "Rostbewegung", 14: "Status 14", 15: "Reinigung Start", 16: "Reinigung",
+  17: "Reinigung Ende",
+};
+
+const STATUS_LANG = {
+  0: "Aus / Frostschutz", 1: "Nachfüllen in Kürze (Ausbrand, ca. 7 min)", 2: "Pellets nachfüllen (Saugen, ca. 1 min)",
+  3: "Rost-Check (ca. 4 s)", 4: "Kessel Start (bei Kessel 70 °C)", 5: "Kessel Start (Variante von 4, Regel unklar)", 6: "Einschubschnecke fördert / Zündüberwachung (nur nach Entaschung oder nach Stillstand von mehr als ca. 15 min, Parameter P1)",
+  7: "Zündung", 8: "unbekannt", 9: "Leistungsbrand", 10: "Gluterhaltung (ab Kessel 76 °C, Neustart bei 70 °C)",
+  11: "Entaschung einleiten (wird am Ende eines Leistungsbrands gestartet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 180 min beträgt, Parameter Q1)", 12: "Entaschung / Ausbrand (10:00 min, Parameter Q3)", 13: "Entaschung / Rostbewegung (ca. 28 bis 36 s)",
+  14: "unbekannt", 15: "Reinigung Start (Rost auf und offen halten, ca. 9 s)", 16: "Reinigung (Putzmotor läuft, ca. 19 s)", 17: "Reinigung Ende (Rost zu, ca. 3 s)",
+};
+
+const BITS = {
+  87: [[1, "Mischer Heizkreis 1 zu"], [2, "Mischer Heizkreis 1 auf"], [4, "Mischer Heizkreis 2 zu"], [8, "Mischer Heizkreis 2 auf"],
+       [16, "Pumpe Heizkreis 1"], [32, "Pumpe Heizkreis 2"], [64, "Boilerpumpe"], [128, "Störlampe"]],
+  88: [[2, "Boilerpumpe 2 / Fernleitungspumpe"], [4, "Raumaustragung (5 s nach Saugerstart)"], [8, "Raumaustragung rückwärts"], [16, "Netzrelais"],
+       [32, "Zündung Heizung"], [64, "Pellets-Sauger"], [128, "Lambdasonden-Heizung"]],
+  89: [[1, "Putzen Freigabe"], [2, "Putzmotor ein"], [4, "Rostmotor ein"], [8, "Rostmotor rückwärts (Rost zu)"],
+       [16, "Zündgebläse"], [32, "Einschubschnecke rückwärts"], [64, "Einschubschnecke ein"]],
+  90: [[1, "Sicherheitstemperaturbegrenzer"], [2, "Füllstandsmelder: leer"], [4, "Externe Anforderung"], [16, "Saugzuggebläse-Ausgang"]],
+};
+
+const SCHALT = [
+  "Pumpe HK1", "Pumpe HK2", "Boilerpumpe", "Störlampe", "Netzrelais",
+  "Zündung Heizung", "Pellets-Sauger", "Lambdasonden-Heizung", "Zündgebläse", "Einschubschnecke",
+];
+
+const SCHALT_ANZ = {
+  "Pumpe HK1": "Pumpe Heizkreis 1", "Pumpe HK2": "Pumpe Heizkreis 2",
+};
+
+const WERTTEXT = {
+  63: { 0: "aus", 1: "Heizen", 2: "Absenken" },
+  64: { 0: "aus", 1: "Heizen", 2: "Absenken" },
+  76: { 0: "Uhr", 1: "Mond", 2: "Sonne" },
+  77: { 0: "Uhr", 1: "Mond", 2: "Sonne" },
+};
+
+const KOMBI = [
+  { ist: 2, soll: 13, name: "Kessel" },
+  { ist: 1, soll: 21, name: "Abgas-O2" },
+  { ist: 6, soll: 8, name: "Vorlauf Heizkreis 1" },
+  { ist: 7, soll: 9, name: "Vorlauf Heizkreis 2" },
+];
+
+const HIDE = [1, 2, 6, 7, 8, 9, 13, 21];
+const HEX = [86, 87, 88, 89, 90, 91, 92, 93, 94];
+const ANZAHL = 95;
+const SPEICHER = "hargassner_felder_card";
+const ZEILE = 102;
+const LUECKE = 8;
+
+const CSS = `
+:host{display:block}
+ha-card{padding:16px}
+h2{margin:0 0 12px;font-size:18px;font-weight:500;color:var(--primary-text-color)}
+.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.tb{border-radius:8px;padding:8px 10px;background:rgba(128,128,128,.14);color:var(--primary-text-color);cursor:pointer}
+.tb small{display:block;font-size:11px;color:var(--secondary-text-color)}
+.tb b{font-size:14px;font-weight:500}
+.tb.stoer{background:rgba(244,67,54,.3);animation:so 1.4s ease-in-out infinite}
+@keyframes so{0%,100%{outline:2px solid rgba(244,67,54,.9)}50%{outline:2px solid rgba(244,67,54,.2)}}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--secondary-text-color);margin:0 0 10px;align-items:center}
+.leg>span{display:inline-flex;align-items:center;gap:4px}
+.tg{display:inline-flex;align-items:center;justify-content:center;width:22px;height:16px;border-radius:4px;background:rgba(128,128,128,.22);color:var(--secondary-text-color);--mdc-icon-size:13px}
+.ldot{width:8px;height:8px;border-radius:50%;background:#FF9800;display:inline-block}
+.sec{font-size:12px;font-weight:500;margin:12px 0 6px;color:var(--primary-text-color)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.sc .sn{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.2}
+.sc .sn b{font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.sc .sn small{font-size:10px;color:var(--secondary-text-color)}
+.sc{height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;background:rgba(128,128,128,.14);font-size:12px;color:var(--primary-text-color);opacity:.55;white-space:nowrap;overflow:hidden;cursor:pointer}
+.sc i{flex:none;width:8px;height:8px;border-radius:50%;background:rgba(128,128,128,.6)}
+.sc.an{opacity:1;background:rgba(76,175,80,.22)}
+.sc.an i{background:#4CAF50;animation:pl 2s ease-in-out infinite}
+.sc.stoer.an{background:rgba(244,67,54,.3);outline:2px solid rgba(244,67,54,.8)}
+.sc.stoer.an i{background:#F44336}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.35}}
+.bar0{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
+.bar0 .sp1{flex:1}
+button{font:inherit;font-size:13px;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);cursor:pointer}
+button.on{background:rgba(3,169,244,.22);border-color:var(--primary-color)}
+input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;padding:0 8px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color)}
+.info{font-size:12px;color:var(--secondary-text-color);margin:0 0 8px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cb,130px),1fr));grid-auto-rows:${ZEILE}px;grid-auto-flow:dense;gap:${LUECKE}px}
+.c{position:relative;box-sizing:border-box;border-radius:8px;padding:8px 10px;overflow:hidden;background:rgba(128,128,128,.14);color:var(--primary-text-color);cursor:pointer;min-width:0}
+.c>*{position:relative;z-index:1}
+.c.weg{display:none}
+.k{display:flex;justify-content:space-between;gap:6px;height:14px;line-height:14px;font-size:11px;color:var(--secondary-text-color)}
+.k span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.k .ix{flex:none;overflow:visible;text-overflow:clip}
+.k .nm{flex:1;min-width:0;text-align:right}
+.v{height:22px;line-height:22px;margin-top:3px;font-size:15px;font-weight:500;white-space:nowrap;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.v>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.v small{font-size:12px;font-weight:400;color:var(--secondary-text-color)}
+.d{margin-top:3px;font-size:11px;line-height:14px;color:var(--secondary-text-color);height:28px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.d.e1{height:14px;-webkit-line-clamp:1}
+.keinebeschr .d{display:none}
+.c>.bar{position:absolute;left:0;top:0;bottom:0;z-index:0;width:0}
+.bar.w{background:rgba(255,170,40,.32)}.bar.p{background:rgba(76,175,80,.4)}.bar.b{background:rgba(33,150,243,.42)}
+.c>.soll{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--primary-text-color);opacity:.5;z-index:0;display:none}
+.c>.fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sp{display:flex;align-items:center;flex:none}
+.chart{display:none;position:absolute;left:10px;right:10px;top:84px;bottom:28px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .cm{position:absolute;right:0;font-size:10px;color:var(--secondary-text-color)}
+.chart .cx{top:-2px}.chart .cn{bottom:-2px}
+.s-gross .chart{display:block}
+.s-gross .sp{display:none}
+.c>.ft{position:absolute;left:10px;right:10px;bottom:6px;height:16px;display:flex;justify-content:space-between;align-items:center}
+.c>.ft.hi{bottom:17px}
+.s-gross>.ft.hi{bottom:6px}
+.fl2{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--secondary-text-color)}
+.ch{width:8px;height:8px;border-radius:50%;background:#FF9800;opacity:0}
+.ch.neu{animation:neu 2s 1 forwards}
+@keyframes neu{0%{opacity:1}16%{opacity:.2}33%{opacity:1}50%{opacity:.2}66%{opacity:1}83%{opacity:.2}100%{opacity:0}}
+.c>.grip{display:none;position:absolute;top:0;left:50%;margin-left:-16px;width:32px;height:20px;align-items:center;justify-content:center;cursor:grab;touch-action:none;color:var(--secondary-text-color);--mdc-icon-size:20px;z-index:6}
+.c>.rz{display:none;position:absolute;right:0;bottom:0;width:28px;height:28px;align-items:center;justify-content:center;cursor:nwse-resize;touch-action:none;color:var(--secondary-text-color);--mdc-icon-size:18px;z-index:6}
+.c>.gl{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:2px 10px;border-radius:10px;background:var(--primary-color);color:#fff;font-size:12px;z-index:7;pointer-events:none}
+.edit .c{outline:1.5px dashed var(--divider-color);outline-offset:-2px;cursor:default}
+.edit .grip,.edit .rz{display:flex}
+.edit .c>.ft{right:34px}
+.c.drag{opacity:.4}
+.c.rzing>.gl{display:block}
+.band{position:absolute;left:10px;right:10px;bottom:7px;height:7px;border-radius:4px;overflow:hidden;display:flex;background:rgba(128,128,128,.2)}
+.band i{display:block;height:100%}
+.s-gross .band{bottom:26px;height:16px;border-radius:5px}
+.bl{display:none;position:absolute;bottom:44px;font-size:10px;color:var(--secondary-text-color)}
+.bl.l{left:10px}.bl.r{right:10px}
+.s-gross .bl{display:block}
+.pd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4CAF50;margin-right:6px;animation:pl 2s ease-in-out infinite}
+.c.lb{background:rgba(140,30,0,.2)}
+.c.lb .k,.c.lb .d,.c.lb .fl2,.c.lb .bl{color:var(--primary-text-color);opacity:.9}
+.c.glut{background:rgba(255,110,30,.07)}
+.c.zu{background:rgba(255,170,40,.1)}
+.c.zu0{animation:zg 3s ease-in-out infinite}
+@keyframes zg{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,170,40,0)}50%{box-shadow:inset 0 0 18px 0 rgba(255,170,40,.35)}}
+.c.rg{background:rgba(33,150,243,.16)}
+.c.aus{opacity:.8}
+.fire{position:absolute;inset:0;opacity:.6}
+.fire .gl0{position:absolute;left:0;right:0;bottom:0;height:75%;background:linear-gradient(to top,rgba(255,60,0,.65),rgba(255,60,0,0))}
+.t{position:absolute;bottom:-4px;transform-origin:50% 100%;clip-path:polygon(50% 0,74% 32%,100% 100%,0 100%,26% 32%);filter:blur(2px);animation:ft 1s ease-in-out infinite alternate}
+.t.b2{background:linear-gradient(to top,#b81400,#ff4a0a 62%,rgba(255,90,0,0))}
+.t.f{background:linear-gradient(to top,#ff6a00,#ffb52e 62%,rgba(255,230,120,0))}
+@keyframes ft{0%{transform:scaleY(.72) skewX(-7deg)}50%{transform:scaleY(1.08) skewX(5deg)}100%{transform:scaleY(.82) skewX(-3deg)}}
+.hf{position:absolute;left:50%;width:62%;margin-left:-31%;bottom:14px;height:62px}
+.hf .glow{position:absolute;left:-8%;right:-8%;bottom:-8px;height:38px;background:radial-gradient(ellipse at 50% 100%,rgba(255,90,10,.6),rgba(255,90,10,0) 72%);animation:pc 4.5s ease-in-out infinite}
+@keyframes pc{0%,100%{opacity:.6}50%{opacity:1}}
+.hf .hg{position:absolute;left:0;right:0;bottom:0;height:24px;overflow:hidden;border-radius:50% 50% 4px 4px/100% 100% 4px 4px}
+.hf .hg::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(110,60,40,.88),rgba(150,70,35,.55))}
+.s2{position:absolute;border-radius:50%;filter:blur(2.5px);background:radial-gradient(circle,#FFC060 0%,#FF6A10 55%,rgba(255,60,0,0) 80%);animation:pa 3s ease-in-out infinite}
+@keyframes pa{0%,100%{opacity:.15}50%{opacity:.9}}
+.sm{position:absolute;bottom:14px;width:30px;height:22px;border-radius:50%;background:rgba(150,150,150,.5);filter:blur(8px);opacity:0;animation:rise 6.5s ease-in infinite}
+@keyframes rise{0%{transform:translate(0,4px) scale(.6);opacity:0}25%{opacity:.45}100%{transform:translate(14px,-34px) scale(1.8);opacity:0}}
+.fs{position:absolute;right:0;top:49px;width:110px;height:32px}
+.fs svg{display:block;width:110px;height:32px;overflow:visible}
+.fo{transform-box:fill-box;transform-origin:100% 50%;animation:s1 .8s ease-in-out infinite alternate}
+.fi{transform-box:fill-box;transform-origin:100% 50%;animation:s2f .55s ease-in-out infinite alternate}
+@keyframes s1{0%{transform:scaleX(.85) skewY(-5deg)}100%{transform:scaleX(1.06) skewY(5deg)}}
+@keyframes s2f{0%{transform:scaleX(1.05) skewY(6deg)}100%{transform:scaleX(.82) skewY(-4deg)}}
+@media (prefers-reduced-motion:reduce){.fx *{animation:none!important}}
+.c.q-gut{background:rgba(76,175,80,.16)}
+.c.q-mid{background:rgba(232,208,96,.16)}
+.c.q-ab{background:rgba(240,160,64,.16)}
+.c.q-nb{opacity:.75}
+.c>.ql{position:absolute;left:10px;top:26px;width:50%}
+.c>.qr{position:absolute;right:10px;top:32px;width:42%}
+.ql .v{margin-top:0;justify-content:flex-start;gap:7px;--mdc-icon-size:18px}
+.ql .d{margin-top:2px}
+.qb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#f0a040 0%,#e8d060 24%,#6fbf73 40%,#6fbf73 60%,#e8d060 76%,#f0a040 100%);opacity:.9}
+.q-nb .qb{filter:grayscale(1);opacity:.3}
+.qm{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--card-background-color,#fff);border:2.5px solid var(--primary-text-color);box-sizing:border-box}
+.q-nb .qm{display:none}
+.bar1{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
+.bar1 .l{font-size:12px;color:var(--secondary-text-color)}
+.bar1 .sp1{flex:1}
+.vgp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(3,169,244,.1);font-size:12px;color:var(--primary-text-color)}
+.vgp label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.vgp input{width:auto;height:auto}
+.vgi{color:var(--secondary-text-color)}
+.heute{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.heute .tb{cursor:default}
+.c.vgd{outline:2px solid var(--primary-color);outline-offset:-2px}
+.c>.ft .vgl{display:none;flex:1;min-width:0;margin:0 6px;font-size:10px;font-weight:600;color:var(--primary-color);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+.c.vgd>.ft .vgl{display:block}
+.c>.ft .nb{display:none;align-items:center;--mdc-icon-size:15px;color:var(--secondary-text-color);cursor:pointer;margin-right:4px}
+.g.notiz .c>.ft .nb{display:inline-flex}
+.d.nt{font-style:italic;color:var(--primary-text-color)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99}
+.dlg>div{background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:12px;padding:16px;width:min(440px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.dlg b{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
+.dlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);resize:vertical}
+.dbt{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.lg{cursor:pointer;padding:2px 6px;border-radius:6px;user-select:none}
+.lg:hover{background:rgba(128,128,128,.14)}
+.lg.aus{opacity:.45;text-decoration:line-through}
+.bar.kb{background:rgba(33,150,243,.42)}
+.bar.kw{background:rgba(255,152,0,.46)}
+.lb2{display:flex;justify-content:space-between;gap:4px;margin-top:6px;font-size:10px;line-height:12px;color:var(--secondary-text-color)}
+.lb2 span{white-space:nowrap}
+.dt{margin-top:4px;font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--secondary-text-color);text-align:center;opacity:.85}
+`;
+
+function pad(i) { return String(i).padStart(3, "0"); }
+
+function eintrag(i) {
+  if (BEKANNT[i]) return BEKANNT[i];
+  if (i >= 86) return ["Digitalwort " + pad(i), "Hargassner UNBEKANNT Digitalwort " + pad(i)];
+  if (i === 83) return ["Pelletverbrauch gesamt", "Hargassner UNBEKANNT Feld 083"];
+  return ["Feld " + i, "Hargassner UNBEKANNT Feld " + pad(i)];
+}
+
+function tagFuer(i) {
+  if (HEX.indexOf(i) >= 0) return "h";
+  if ((BEKANNT[i] && i < 22) || i === 50) return "s";
+  if (i === 82 || i === 83) return "z";
+  if ([60, 61, 63, 64, 76, 77, 85].indexOf(i) >= 0) return "s";
+  if (i >= 52 && i <= 59) return "k";
+  if ([22, 23, 24, 51, 62].indexOf(i) >= 0) return "u";
+  return "c";
+}
+
+function bekannt(i) { return tagFuer(i) === "s" || i === 82 || (i >= 87 && i <= 89); }
+
+function statusKlasse(c) {
+  if (c === 9) return "lb";
+  if (c === 10) return "glut";
+  if (c === 7) return "zu";
+  if (c === 4 || c === 5 || c === 6) return "zu0";
+  if ([11, 12, 13, 15, 16, 17].indexOf(c) >= 0) return "rg";
+  if (c === 0) return "aus";
+  return "";
+}
+
+function bandFarbe(c) {
+  if (c === 9) return "rgba(76,175,80,.75)";
+  if (c === 10) return "rgba(255,140,40,.7)";
+  if (c === 7 || c === 4 || c === 6) return "rgba(255,170,40,.5)";
+  if ([11, 12, 13, 15, 16, 17].indexOf(c) >= 0) return "rgba(33,150,243,.6)";
+  return "rgba(128,128,128,.4)";
+}
+
+function rnd(i, m) {
+  const s = Math.sin(i * 12.9898 + m * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+
+function feuerHtml() {
+  let h = '<div class="fire"><div class="gl0"></div>';
+  for (let i = 0; i < 18; i++) {
+    const w = 34 + rnd(i, 1) * 30, hh = 50 + rnd(i, 2) * 40;
+    h += '<span class="t b2" style="left:' + (i * 5.8 - 3).toFixed(1) + "%;width:" + w.toFixed(0) +
+      "px;height:" + hh.toFixed(0) + "px;animation-delay:-" + (rnd(i, 3) * 1.2).toFixed(2) +
+      "s;animation-duration:" + (0.7 + rnd(i, 4) * 0.7).toFixed(2) + 's"></span>';
+  }
+  for (let j = 0; j < 20; j++) {
+    const w2 = 22 + rnd(j, 5) * 24, h2 = 32 + rnd(j, 6) * 30;
+    h += '<span class="t f" style="left:' + (j * 5.2 - 1).toFixed(1) + "%;width:" + w2.toFixed(0) +
+      "px;height:" + h2.toFixed(0) + "px;animation-delay:-" + (rnd(j, 7) * 1.2).toFixed(2) +
+      "s;animation-duration:" + (0.55 + rnd(j, 8) * 0.6).toFixed(2) + 's"></span>';
+  }
+  return h + "</div>";
+}
+
+function haeufchenHtml() {
+  let f = '<div class="hf"><div class="glow"></div>';
+  for (let k = 0; k < 7; k++) {
+    f += '<span class="sm" style="left:' + (14 + k * 11) + "%;animation-delay:-" + (k * 1.0).toFixed(1) +
+      "s;animation-duration:" + (5.4 + k * 0.5).toFixed(1) + 's"></span>';
+  }
+  f += '<div class="hg">';
+  for (let i = 0; i < 26; i++) {
+    const w = 10 + rnd(i, 1) * 16, x = 3 + rnd(i, 9) * 90;
+    f += '<span class="s2" style="left:' + x.toFixed(0) + "%;bottom:" + (-3 + rnd(i, 2) * 10).toFixed(0) +
+      "px;width:" + w.toFixed(0) + "px;height:" + (w * 0.7).toFixed(0) + "px;animation-delay:-" +
+      (rnd(i, 3) * 3).toFixed(2) + "s;animation-duration:" + (2.2 + rnd(i, 4) * 2.4).toFixed(2) + 's"></span>';
+  }
+  return f + "</div></div>";
+}
+
+const FLAMME_HTML =
+  '<div class="fs"><svg viewBox="0 0 110 32" aria-hidden="true">' +
+  '<path class="fo" fill="#FF9A2E" d="M72 16 C58 26 30 24 8 16 C30 8 58 6 72 16Z"><animate attributeName="d" dur="1.2s" repeatCount="indefinite" values="M72 16 C58 26 30 24 8 16 C30 8 58 6 72 16Z;M72 16 C58 27 34 20 4 13 C32 9 58 5 72 16Z;M72 16 C56 25 30 25 12 19 C32 7 56 9 72 16Z;M72 16 C58 26 30 24 8 16 C30 8 58 6 72 16Z"/></path>' +
+  '<path class="fi" fill="#FFE08A" d="M72 16 C62 22 44 21 26 16 C44 11 62 10 72 16Z"><animate attributeName="d" dur=".75s" repeatCount="indefinite" values="M72 16 C62 22 44 21 26 16 C44 11 62 10 72 16Z;M72 16 C62 23 46 18 22 14 C46 11 62 10 72 16Z;M72 16 C62 21 44 22 30 18 C46 10 62 11 72 16Z;M72 16 C62 22 44 21 26 16 C44 11 62 10 72 16Z"/></path>' +
+  '<rect x="70" y="9" width="40" height="14" fill="#8a8f94"/><rect x="66" y="6" width="7" height="20" rx="2" fill="#6d7378"/>' +
+  '<rect x="74" y="11" width="36" height="2.5" fill="#b3b8bd" opacity=".6"/></svg></div>';
+
+class HargassnerFelderCard extends HTMLElement {
+  setConfig(config) {
+    this._config = Object.assign(
+      {
+        title: "Hargassner Felder",
+        chip_breite: 130,
+        beschreibung: true,
+        verlauf_min: 60,
+        band_std: 6,
+        qualitaet_gut: 1,
+        qualitaet_mittel: 2.5,
+        layout_name: "standard",
+      },
+      config
+    );
+    this._ids = {};
+    this._miss = {};
+    this._ser = {};
+    this._lastU = {};
+    this._chips = {};
+    this._edit = false;
+    this._filter = "alle";
+    this._suche = "";
+    this._histGeladen = false;
+    this._histLaeuft = false;
+    this._layoutGeladen = false;
+    this._alle = {};
+    this._layout = { order: [], size: {} };
+    try {
+      const roh = localStorage.getItem(SPEICHER + "_" + this._config.layout_name);
+      if (roh) this._layout = JSON.parse(roh);
+    } catch (e) { /* egal */ }
+    this._notes = this._layout.notes || {};
+    this._tagAus = this._layout.hide || {};
+    this._konstAus = !!this._layout.konst;
+    this._set = Object.assign({ tag: true, vergleich: true, notizen: true }, this._layout.set || {});
+    this._snap = null;
+    this._nurGeaendert = false;
+    this._tag = null;
+    this._tagGeladen = false;
+    this._tagLaeuft = false;
+    this._tagTag = null;
+    this._notizId = null;
+    if (!this._root) this._root = this.attachShadow({ mode: "open" });
+    this._bauen();
+  }
+
+  getCardSize() { return 16; }
+
+  getGridOptions() { return { columns: 12, min_columns: 4, rows: "auto" }; }
+
+  static getStubConfig() { return { title: "Hargassner Felder" }; }
+
+  connectedCallback() {
+    if (!this._timer) this._timer = setInterval(() => this._tick(), 1000);
+    if (typeof ResizeObserver !== "undefined" && this._grid && !this._ro) {
+      this._ro = new ResizeObserver(() => this._spaltenAnpassen());
+      this._ro.observe(this._grid);
+    }
+  }
+
+  disconnectedCallback() {
+    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._gebaut) return;
+    this._aktualisiere();
+    if (!this._histGeladen && !this._histLaeuft) this._ladeVerlauf();
+    if (!this._layoutGeladen) this._ladeLayout();
+  }
+
+  /* ---------- Entitäten ---------- */
+
+  _eid(name) {
+    const hass = this._hass;
+    if (!hass) return null;
+    const g = this._ids[name];
+    if (g && hass.states[g]) return g;
+    const jetzt = Date.now();
+    if (this._miss[name] && jetzt - this._miss[name] < 30000) return null;
+    const ziel = name.toLowerCase();
+    for (const eid in hass.states) {
+      if (!(eid.startsWith("sensor.") || eid.startsWith("binary_sensor."))) continue;
+      const fn = String(hass.states[eid].attributes.friendly_name || "").toLowerCase();
+      if (fn === ziel || fn.endsWith(" " + ziel)) {
+        this._ids[name] = eid;
+        return eid;
+      }
+    }
+    this._miss[name] = jetzt;
+    return null;
+  }
+
+  _st(name) {
+    const e = this._eid(name);
+    return e ? this._hass.states[e] : null;
+  }
+
+  _fe(f) { return this._eid(eintrag(f)[1]); }
+  _fst(f) { const e = this._fe(f); return e ? this._hass.states[e] : null; }
+
+  _fnum(f) {
+    const st = this._fst(f);
+    if (!st || st.state === "unavailable" || st.state === "unknown") return null;
+    const n = Number(st.state);
+    return isNaN(n) ? null : n;
+  }
+
+  /* ---------- Texte ---------- */
+
+  _zahl(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+
+  _einheit(f, st) {
+    const a = st && st.attributes && st.attributes.unit_of_measurement;
+    return a || EINHEIT[f] || "";
+  }
+
+  _wertText(f, st) {
+    if (!st || st.state === "unavailable" || st.state === "unknown") return "–";
+    const n = Number(st.state);
+    if (isNaN(n)) return st.state;
+    if (f === 0) return STATUS_KURZ[n] || "Code " + n;
+    if (HEX.indexOf(f) >= 0) return "0x" + Math.round(n).toString(16).toUpperCase().padStart(2, "0");
+    if (WERTTEXT[f] && WERTTEXT[f][Math.round(n)] != null) return WERTTEXT[f][Math.round(n)];
+    if (f === 60) return "Sonde " + Math.round(n);
+    const u = this._einheit(f, st);
+    return this._zahl(n) + (u ? " " + u : "");
+  }
+
+  _beschr(f, st) {
+    const n = st ? Number(st.state) : NaN;
+    if (BITS[f] && !isNaN(n)) {
+      const akt = BITS[f].filter((b) => (Math.round(n) & b[0]) !== 0).map((b) => b[1]);
+      const t = akt.length ? akt.join(", ") : "nichts aktiv";
+      return f === 90 ? t + " (unverifiziert)" : t;
+    }
+    return BESCHREIBUNG[f] || "Platzhalter, konstant";
+  }
+
+  _prozent(f, n) {
+    const sk = SKALA[f];
+    if (!sk || n == null) return null;
+    return Math.max(0, Math.min(100, ((n - sk[0]) / (sk[1] - sk[0])) * 100));
+  }
+
+  /* ---------- Aufbau ---------- */
+
+  _defs() {
+    const d = [];
+    d.push({ id: "0", typ: "status", w: 2, h: 1, idx: "0", name: "Kesselstatus", f: 0, tag: "s" });
+    d.push({ id: "Q", typ: "quali", w: 2, h: 1, idx: "21 · 1", name: "Verbrennung", tag: "s" });
+    KOMBI.forEach((k) => {
+      d.push({ id: "K" + k.ist, typ: "kombi", w: 1, h: 1, idx: k.ist + " · " + k.soll, name: k.name, ist: k.ist, soll: k.soll, tag: "s" });
+    });
+    for (let i = 1; i < ANZAHL; i++) {
+      if (HIDE.indexOf(i) >= 0) continue;
+      d.push({ id: String(i), typ: "feld", w: 1, h: 1, idx: String(i), name: eintrag(i)[0], f: i, tag: tagFuer(i) });
+    }
+    return d;
+  }
+
+  _mk(def) {
+    const el = document.createElement("div");
+    el.className = "c";
+    el.dataset.id = def.id;
+    let mitte;
+    if (def.typ === "quali") {
+      mitte =
+        '<div class="ql"><div class="v"><ha-icon class="qi"></ha-icon><span class="vtx"></span></div><div class="d"></div></div>' +
+        '<div class="qr"><div class="qb"><i class="qm"></i></div><div class="lb2"><span>zu wenig</span><span>passt</span><span>zu viel</span></div><div class="dt"></div></div>';
+    } else if (def.typ === "status") {
+      mitte =
+        '<div class="v"><span><span class="pd"></span><span class="vtx"></span></span></div><div class="d e1"></div>' +
+        '<div class="band"></div><span class="bl l">vor ' + this._config.band_std + ' h</span><span class="bl r">jetzt</span>';
+    } else if (def.typ === "kombi") {
+      mitte =
+        '<div class="v"><span><span class="vi"></span> <small class="vs"></small></span><span class="sp"></span></div><div class="d"></div><div class="chart"></div>';
+    } else {
+      mitte = '<div class="v"><span class="vtx"></span><span class="sp"></span></div><div class="d"></div><div class="chart"></div>';
+    }
+    el.innerHTML =
+      '<div class="fx"></div><div class="bar"></div><div class="soll"></div>' +
+      '<div class="grip"><ha-icon icon="mdi:drag-horizontal-variant"></ha-icon></div>' +
+      '<div class="k"><span class="ix"></span><span class="nm"></span></div>' + mitte +
+      '<div class="ft' + (def.typ === "status" ? " hi" : "") + '"><span class="fl2"><i class="ch"></i><b class="ag"></b></span>' +
+      '<span class="vgl"></span><span class="nb" title="Notiz"><ha-icon icon="mdi:pencil-outline"></ha-icon></span><span class="tg"><ha-icon></ha-icon></span></div>' +
+      '<div class="rz"><ha-icon icon="mdi:resize-bottom-right"></ha-icon></div><div class="gl"></div>';
+    const q = (s) => el.querySelector(s);
+    const r = {
+      el, def, fx: q(".fx"), bar: q(".bar"), soll: q(".soll"), ix: q(".ix"), nm: q(".nm"),
+      vtx: q(".vtx"), vi: q(".vi"), vs: q(".vs"), sp: q(".sp"), d: q(".d"), chart: q(".chart"),
+      ag: q(".ag"), ch: q(".ch"), tg: q(".tg ha-icon"), gl: q(".gl"), band: q(".band"), pd: q(".pd"),
+      qi: q(".qi"), qm: q(".qm"), dt: q(".dt"), vgl: q(".vgl"), base: "",
+      key: undefined, t: Date.now(), sig: "", fxKey: "", spKey: "", klasse: "",
+    };
+    r.ix.textContent = def.idx;
+    r.nm.textContent = def.name;
+    r.nm.title = def.name;
+    r.tg.setAttribute("icon", TAG[def.tag].icon);
+    r.tg.parentNode.title = TAG[def.tag].name;
+    r.tg.parentNode.style.background = TAG[def.tag].bg;
+    el.dataset.u = bekannt(def.f != null ? def.f : -1) || def.typ !== "feld" ? "0" : "1";
+    el.dataset.s = (def.idx + " " + def.name + " " + (def.f != null ? BESCHREIBUNG[def.f] || "" : "")).toLowerCase();
+    r.base = el.dataset.s;
+    this._chips[def.id] = r;
+    return el;
+  }
+
+  _bauen() {
+    this._gebaut = false;
+    this._chips = {};
+    const c = this._config;
+    let legende = "";
+    for (const k in TAG) {
+      legende += '<span class="lg" data-tag="' + k + '" title="Klicken zum Ein- und Ausblenden"><span class="tg" style="background:' + TAG[k].bg + '"><ha-icon icon="' + TAG[k].icon + '"></ha-icon></span>' + esc(TAG[k].name) + "</span>";
+    }
+    legende += '<span><i class="ldot"></i>neuer Wert, danach Sekunden seit der Änderung</span>';
+    legende += "<span>Ist/Soll-Felder: Strich in der Mitte = Soll, Balken nach links = darunter, nach rechts = darüber · Linie rechts = letzte " + c.verlauf_min + " min · Band = letzte " + c.band_std + " h</span>";
+
+    this._root.innerHTML =
+      "<style>" + CSS + "</style><ha-card" + (c.beschreibung ? "" : ' class="keinebeschr"') + ">" +
+      "<h2>" + esc(c.title) + "</h2>" +
+      '<div class="top">' +
+      '<div class="tb" data-name="Hargassner Kesselzustand"><small>Zustand</small><b class="tz">–</b></div>' +
+      '<div class="tb tbs" data-name="Hargassner Störlampe"><small>Störlampe</small><b class="ts">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Kesseluhr"><small>Kesseluhr</small><b class="tu">–</b></div>' +
+      "</div>" +
+      '<div class="leg">' + legende + "</div>" +
+      '<div class="sec">Schaltzustände</div><div class="sw"></div>' +
+      '<div class="heute-w"><div class="sec">Heute (seit 00:00 Uhr)</div><div class="heute">' +
+      '<div class="tb"><small>Leistungsbrand</small><b class="h-lb">–</b></div>' +
+      '<div class="tb"><small>Kesselstarts</small><b class="h-ks">–</b></div>' +
+      '<div class="tb"><small>Zündungen mit Zündelement</small><b class="h-zu">–</b></div>' +
+      '<div class="tb"><small>Reinigungen</small><b class="h-re">–</b></div>' +
+      '<div class="tb"><small>Entaschungen</small><b class="h-en">–</b></div>' +
+      '<div class="tb"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div></div></div>' +
+      '<div class="sec">Felder der pm-Zeile</div>' +
+      '<div class="bar1"><span class="l">Werkzeuge:</span>' +
+      '<button data-w="tag">Tagesübersicht</button><button data-w="vergleich">Vergleich</button><button data-w="notizen">Notizen</button>' +
+      '<span class="sp1"></span><button class="kop">Werte kopieren</button></div>' +
+      '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
+      '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
+      '<div class="bar0">' +
+      '<button data-f="alle" class="on">Alle</button><button data-f="unb">Unbekannte</button>' +
+      '<button data-f="neu">Geändert</button><button data-f="bek">Bekannte</button>' +
+      '<button class="kst" title="Blendet alle Felder aus, deren Wert sich seit mindestens 24 Stunden nicht geändert hat">Seit 24 h unverändert ausblenden</button>' +
+      '<input type="text" class="suche" placeholder="Suchen"><span class="sp1"></span>' +
+      '<button class="rs" style="display:none">Zurücksetzen</button><button class="ed">Anordnen</button></div>' +
+      '<div class="info"></div><div class="g"></div></ha-card>' +
+      '<div class="dlg"><div><b class="dt1"></b><textarea class="dta" rows="4"></textarea>' +
+      '<div class="dbt"><button class="dok">Speichern</button><button class="dweg">Notiz löschen</button><button class="dnein">Schließen</button></div></div></div>';
+
+    const r = this._root;
+    this._grid = r.querySelector(".g");
+    this._grid.style.setProperty("--cb", c.chip_breite + "px");
+    this._infoEl = r.querySelector(".info");
+    this._tz = r.querySelector(".tz");
+    this._ts = r.querySelector(".ts");
+    this._tu = r.querySelector(".tu");
+    this._tbs = r.querySelector(".tbs");
+
+    this._sw = [];
+    const swEl = r.querySelector(".sw");
+    SCHALT.forEach((n) => {
+      const d = document.createElement("div");
+      d.className = "sc" + (n === "Störlampe" ? " stoer" : "");
+      d.innerHTML = '<i></i><span class="sn"><b>' + esc(SCHALT_ANZ[n] || n) + '</b><small class="zz">–</small></span><span class="ch"></span>';
+      d.dataset.name = "Hargassner " + n;
+      swEl.appendChild(d);
+      this._sw.push({ el: d, name: "Hargassner " + n, zz: d.querySelector(".zz"), ch: d.querySelector(".ch"), key: undefined, t: Date.now(), an: false, da: false });
+    });
+
+    this._defsListe = this._defs();
+    this._sz = {};
+    this._defsListe.forEach((def) => {
+      this._grid.appendChild(this._mk(def));
+      this._sz[def.id] = [def.w, def.h];
+    });
+    this._layoutAnwenden();
+
+    r.querySelectorAll("[data-f]").forEach((b) => {
+      b.addEventListener("click", () => {
+        this._filter = b.dataset.f;
+        r.querySelectorAll("[data-f]").forEach((x) => x.classList.toggle("on", x === b));
+        this._filtern();
+      });
+    });
+    const kb = r.querySelector(".kst");
+    kb.classList.toggle("on", !!this._konstAus);
+    kb.addEventListener("click", () => {
+      this._konstAus = !this._konstAus;
+      kb.classList.toggle("on", this._konstAus);
+      this._filtern();
+      this._layoutSpeichern();
+    });
+    r.querySelector(".suche").addEventListener("input", (ev) => {
+      this._suche = ev.target.value.toLowerCase();
+      this._filtern();
+    });
+    r.querySelector(".ed").addEventListener("click", (ev) => {
+      this._edit = !this._edit;
+      this._grid.classList.toggle("edit", this._edit);
+      ev.target.textContent = this._edit ? "Fertig" : "Anordnen";
+      r.querySelector(".rs").style.display = this._edit ? "" : "none";
+    });
+    r.querySelector(".rs").addEventListener("click", () => this._layoutZuruecksetzen());
+    r.addEventListener("click", (ev) => this._klick(ev));
+    this._grid.addEventListener("pointerdown", (ev) => this._pdown(ev));
+    this._grid.addEventListener("pointermove", (ev) => this._pmove(ev));
+    this._grid.addEventListener("pointerup", (ev) => this._pup(ev));
+    this._grid.addEventListener("pointercancel", (ev) => this._pup(ev));
+
+    this._werkzeugeVerdrahten();
+    this._gebaut = true;
+    if (this._hass) {
+      this._aktualisiere();
+      if (!this._histLaeuft) this._ladeVerlauf();
+    }
+    if (this.isConnected) this.connectedCallback();
+    this._filtern();
+  }
+
+  /* ---------- Klick (Detailansicht) ---------- */
+
+  _klick(ev) {
+    if (this._edit || this._ziehtGerade) return;
+    const pfad = ev.composedPath();
+    const nb = pfad.find((n) => n.classList && n.classList.contains("nb"));
+    if (nb) {
+      const cc = pfad.find((n) => n.classList && n.classList.contains("c"));
+      if (cc) this._notizOeffnen(cc.dataset.id);
+      return;
+    }
+    let eid = null;
+    for (const n of pfad) {
+      if (n.dataset && n.dataset.eid) { eid = n.dataset.eid; break; }
+      if (n.dataset && n.dataset.name) { eid = this._eid(n.dataset.name); break; }
+      if (n === this._grid) break;
+    }
+    if (eid) {
+      this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: eid }, bubbles: true, composed: true }));
+    }
+  }
+
+  /* ---------- Layout (Reihenfolge und Größe) ---------- */
+
+  _layoutAnwenden() {
+    const L = this._layout || {};
+    this._notes = L.notes || {};
+    this._tagAus = L.hide || {};
+    this._konstAus = !!L.konst;
+    if (this._root) { const kb = this._root.querySelector(".kst"); if (kb) kb.classList.toggle("on", this._konstAus); }
+    this._set = Object.assign({ tag: true, vergleich: true, notizen: true }, L.set || {});
+    this._root.querySelectorAll(".lg").forEach((x) => x.classList.toggle("aus", !!this._tagAus[x.dataset.tag]));
+    for (const cid in this._chips) {
+      const cr = this._chips[cid];
+      cr.el.dataset.s = cr.base + " " + String(this._notes[cid] || "").toLowerCase();
+    }
+    this._werkzeugeAnwenden();
+    const order = L.order || [];
+    const kinder = Array.from(this._grid.children);
+    const nachId = {};
+    kinder.forEach((k) => { nachId[k.dataset.id] = k; });
+    order.forEach((id) => { if (nachId[id]) this._grid.appendChild(nachId[id]); });
+    this._defsListe.forEach((def) => {
+      const s = L.size && L.size[def.id];
+      this._sz[def.id] = s && s.length === 2 ? [s[0], s[1]] : [def.w, def.h];
+    });
+    this._spaltenAnpassen(true);
+  }
+
+  _spalten() {
+    const cs = getComputedStyle(this._grid).gridTemplateColumns;
+    if (!cs || cs === "none") return 1;
+    return Math.max(1, cs.split(" ").filter((x) => x).length);
+  }
+
+  _spaltenAnpassen(erzwingen) {
+    if (!this._grid) return;
+    const cols = this._spalten();
+    if (!erzwingen && cols === this._lastCols) return;
+    this._lastCols = cols;
+    for (const id in this._chips) this._groesseSetzen(id, this._sz[id][0], this._sz[id][1], false);
+  }
+
+  _groesseSetzen(id, c, r, merken) {
+    const ch = this._chips[id];
+    if (!ch) return;
+    const cols = this._spalten();
+    const cc = Math.max(1, Math.min(c, cols));
+    const rr = Math.max(1, Math.min(r, 4));
+    ch.el.style.gridColumn = "span " + cc;
+    ch.el.style.gridRow = "span " + rr;
+    ch.el.classList.toggle("s-breit", cc >= 2);
+    ch.el.classList.toggle("s-gross", rr >= 2);
+    if (merken) this._sz[id] = [cc, rr];
+    ch.spKey = "";
+  }
+
+  _layoutSpeichern() {
+    const order = Array.from(this._grid.children).map((k) => k.dataset.id);
+    const size = {};
+    this._defsListe.forEach((def) => {
+      const s = this._sz[def.id];
+      if (s[0] !== def.w || s[1] !== def.h) size[def.id] = s;
+    });
+    this._layout = { order, size, notes: this._notes, set: this._set, hide: this._tagAus, konst: this._konstAus };
+    try { localStorage.setItem(SPEICHER + "_" + this._config.layout_name, JSON.stringify(this._layout)); } catch (e) { /* egal */ }
+    clearTimeout(this._lt);
+    this._lt = setTimeout(() => {
+      if (!this._hass) return;
+      this._alle[this._config.layout_name] = this._layout;
+      this._hass.callWS({ type: "frontend/set_user_data", key: SPEICHER, value: this._alle }).catch(() => {});
+    }, 800);
+  }
+
+  _layoutZuruecksetzen() {
+    const ids = this._defsListe.map((d) => d.id);
+    const nachId = {};
+    Array.from(this._grid.children).forEach((k) => { nachId[k.dataset.id] = k; });
+    ids.forEach((id) => this._grid.appendChild(nachId[id]));
+    this._defsListe.forEach((def) => { this._sz[def.id] = [def.w, def.h]; });
+    this._spaltenAnpassen(true);
+    this._layoutSpeichern();
+  }
+
+  async _ladeLayout() {
+    this._layoutGeladen = true;
+    try {
+      const res = await this._hass.callWS({ type: "frontend/get_user_data", key: SPEICHER });
+      if (res && res.value && typeof res.value === "object") {
+        this._alle = res.value;
+        const l = this._alle[this._config.layout_name];
+        if (l && (l.order || l.size)) {
+          this._layout = l;
+          this._layoutAnwenden();
+          try { localStorage.setItem(SPEICHER + "_" + this._config.layout_name, JSON.stringify(l)); } catch (e) { /* egal */ }
+        }
+      }
+    } catch (e) { /* ohne Benutzerprofil nur lokal */ }
+  }
+
+  /* ---------- Ziehen und Größe ändern ---------- */
+
+  _pdown(ev) {
+    if (!this._edit) return;
+    const pfad = ev.composedPath();
+    const grip = pfad.find((n) => n.classList && n.classList.contains("grip"));
+    const rz = pfad.find((n) => n.classList && n.classList.contains("rz"));
+    const el = pfad.find((n) => n.classList && n.classList.contains("c"));
+    if (!el || (!grip && !rz)) return;
+    ev.preventDefault();
+    this._ziehtGerade = true;
+    if (grip) {
+      this._dr = { el };
+      el.classList.add("drag");
+      grip.setPointerCapture(ev.pointerId);
+    } else {
+      const s = this._sz[el.dataset.id];
+      this._rz = { el, id: el.dataset.id, x: ev.clientX, y: ev.clientY, c: s[0], r: s[1] };
+      el.classList.add("rzing");
+      rz.setPointerCapture(ev.pointerId);
+    }
+  }
+
+  _pmove(ev) {
+    if (this._dr) {
+      const liste = this._root.elementsFromPoint(ev.clientX, ev.clientY);
+      const t = liste.find((n) => n.classList && n.classList.contains("c") && n !== this._dr.el);
+      if (t) {
+        const kids = Array.from(this._grid.children);
+        if (kids.indexOf(this._dr.el) < kids.indexOf(t)) t.after(this._dr.el);
+        else t.before(this._dr.el);
+      }
+    } else if (this._rz) {
+      const R = this._rz;
+      const cols = this._spalten();
+      const gw = this._grid.clientWidth;
+      const colW = (gw - (cols - 1) * LUECKE) / cols;
+      const c = Math.max(1, Math.min(cols, R.c + Math.round((ev.clientX - R.x) / (colW + LUECKE))));
+      const r = Math.max(1, Math.min(4, R.r + Math.round((ev.clientY - R.y) / (ZEILE + LUECKE))));
+      this._groesseSetzen(R.id, c, r, true);
+      this._chips[R.id].gl.textContent = c + " × " + r;
+      this._zeichneEinzeln(this._chips[R.id]);
+    }
+  }
+
+  _pup() {
+    if (this._dr) { this._dr.el.classList.remove("drag"); this._dr = null; this._layoutSpeichern(); }
+    if (this._rz) { this._rz.el.classList.remove("rzing"); this._rz = null; this._layoutSpeichern(); }
+    setTimeout(() => { this._ziehtGerade = false; }, 50);
+  }
+
+  /* ---------- Filter ---------- */
+
+  /* Wert seit mindestens 24 Stunden unverändert (laut last_changed in HA) */
+  _konst24(def) {
+    const fs = def.typ === "kombi" ? [def.ist, def.soll] : def.typ === "quali" ? [1, 21] : [def.f];
+    const grenze = Date.now() - 24 * 3600 * 1000;
+    return fs.every((f) => {
+      const st = this._fst(f);
+      if (!st) return false;
+      const t = Date.parse(st.last_changed);
+      return !isNaN(t) && t < grenze;
+    });
+  }
+
+  _filtern() {
+    if (!this._grid) return;
+    const now = Date.now();
+    let n = 0, nk = 0;
+    const alle = Array.from(this._grid.children);
+    alle.forEach((el) => {
+      const r = this._chips[el.dataset.id];
+      let ok = true;
+      if (this._filter === "unb") ok = el.dataset.u === "1";
+      if (this._filter === "bek") ok = el.dataset.u === "0";
+      if (this._filter === "neu") ok = now - r.t < 60000;
+      if (this._suche && el.dataset.s.indexOf(this._suche) < 0) ok = false;
+      if (this._snap && this._nurGeaendert && !el.classList.contains("vgd")) ok = false;
+      if (this._tagAus[r.def.tag]) ok = false;
+      if (ok && this._konstAus && this._konst24(r.def)) { ok = false; nk++; }
+      el.classList.toggle("weg", !ok);
+      if (ok) n++;
+    });
+    const aus = Object.keys(this._tagAus).filter((k) => this._tagAus[k]).map((k) => TAG[k].name);
+    this._infoEl.textContent = n + " von " + alle.length + " Feldern" +
+      (this._filter === "neu" ? " (Wert in den letzten 60 Sekunden geändert)" : "") +
+      (aus.length ? " · ausgeblendet: " + aus.join(", ") : "") +
+      (this._konstAus ? " · " + nk + " seit 24 h unverändert ausgeblendet" : "");
+  }
+
+  /* ---------- Verlauf ---------- */
+
+  _tracked() {
+    const ids = [];
+    for (let f = 0; f < ANZAHL; f++) {
+      if (HEX.indexOf(f) >= 0) continue;
+      const e = this._fe(f);
+      if (e) ids.push(e);
+    }
+    return ids;
+  }
+
+  _sammeln() {
+    const hass = this._hass;
+    const ids = this._tracked();
+    const statusE = this._fe(0);
+    const jetzt = Date.now();
+    ids.forEach((eid) => {
+      const st = hass.states[eid];
+      if (!st) return;
+      const u = st.last_updated;
+      if (this._lastU[eid] === u) return;
+      this._lastU[eid] = u;
+      const n = Number(st.state);
+      if (isNaN(n)) return;
+      const arr = this._ser[eid] || (this._ser[eid] = []);
+      const t = Date.parse(u);
+      arr.push([isNaN(t) ? jetzt : t, n]);
+      const grenze = jetzt - (eid === statusE ? this._config.band_std * 60 + 30 : this._config.verlauf_min + 10) * 60000;
+      while (arr.length > 1 && arr[1][0] < grenze) arr.shift();
+      if (arr.length > 3000) arr.shift();
+    });
+  }
+
+  async _ladeVerlauf() {
+    if (this._histLaeuft || !this._hass) return;
+    this._histLaeuft = true;
+    const h = this._hass;
+    const ende = new Date();
+    try {
+      const statusE = this._fe(0);
+      const kurz = this._tracked().filter((e) => e !== statusE);
+      const holen = async (ids, minuten) => {
+        const start = new Date(ende.getTime() - minuten * 60000);
+        for (let i = 0; i < ids.length; i += 25) {
+          const teil = ids.slice(i, i + 25);
+          const pfad = "history/period/" + start.toISOString() + "?filter_entity_id=" + teil.join(",") +
+            "&end_time=" + ende.toISOString() + "&minimal_response&no_attributes";
+          const res = await h.callApi("GET", pfad);
+          (res || []).forEach((liste) => {
+            if (!liste || !liste.length) return;
+            const eid = liste[0].entity_id;
+            if (!eid) return;
+            const arr = [];
+            liste.forEach((x) => {
+              const n = Number(x.state);
+              const t = Date.parse(x.last_changed || x.last_updated);
+              if (!isNaN(n) && !isNaN(t)) arr.push([t, n]);
+            });
+            const letzte = arr.length ? arr[arr.length - 1][0] : 0;
+            const alt = this._ser[eid] || [];
+            this._ser[eid] = arr.concat(alt.filter((p) => p[0] > letzte));
+          });
+        }
+      };
+      await holen(kurz, this._config.verlauf_min);
+      if (statusE) await holen([statusE], this._config.band_std * 60);
+      this._histGeladen = true;
+      this._zeichneAlle();
+    } catch (e) {
+      setTimeout(() => { this._histLaeuft = false; }, 30000);
+      return;
+    }
+    this._histLaeuft = false;
+  }
+
+  _werte(eid, minuten, n) {
+    const s = this._ser[eid];
+    if (!s || !s.length) return null;
+    const ende = Date.now(), start = ende - minuten * 60000;
+    const out = [];
+    let j = 0, last = null;
+    for (let b = 0; b < n; b++) {
+      const t = start + ((b + 1) * (ende - start)) / n;
+      while (j < s.length && s[j][0] <= t) { last = s[j][1]; j++; }
+      out.push(last);
+    }
+    const first = out.find((v) => v !== null);
+    if (first === undefined) return null;
+    return out.map((v) => (v === null ? first : v));
+  }
+
+  _bandSegs(eid, std) {
+    const s = this._ser[eid];
+    if (!s || !s.length) return [];
+    const ende = Date.now(), start = ende - std * 3600000;
+    let code = s[0][1];
+    for (let i = 0; i < s.length; i++) { if (s[i][0] <= start) code = s[i][1]; }
+    const segs = [];
+    let t0 = start;
+    const add = (c, t1) => {
+      const dauer = t1 - t0;
+      if (dauer <= 0) return;
+      if (segs.length && segs[segs.length - 1][0] === c) segs[segs.length - 1][1] += dauer;
+      else segs.push([c, dauer]);
+      t0 = t1;
+    };
+    s.forEach((p) => { if (p[0] > start) { add(code, p[0]); code = p[1]; } });
+    add(code, ende);
+    return segs;
+  }
+
+  _spark(a, b, w, h) {
+    if (!a) return "";
+    const alle = b ? a.concat(b) : a;
+    let mn = Math.min.apply(null, alle), mx = Math.max.apply(null, alle);
+    if (mx - mn < 1e-9) return "";
+    if (mx - mn < 0.5) { mn -= 1; mx += 1; }
+    const pt = (d) => d.map((v, i) => (2 + (i * (w - 4)) / (d.length - 1)).toFixed(1) + "," + (h - 3 - ((v - mn) * (h - 6)) / (mx - mn)).toFixed(1)).join(" ");
+    const pa = pt(a).split(" ");
+    const l = pa[pa.length - 1].split(",");
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true" style="color:var(--secondary-text-color);display:block">' +
+      (b ? '<polyline points="' + pt(b) + '" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" opacity=".7"/>' : "") +
+      '<polyline points="' + pa.join(" ") + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<circle cx="' + l[0] + '" cy="' + l[1] + '" r="2.2" fill="currentColor"/></svg>';
+  }
+
+  _grossChart(a, b, einheit) {
+    if (!a) return "";
+    const alle = b ? a.concat(b) : a;
+    let mn = Math.min.apply(null, alle), mx = Math.max.apply(null, alle);
+    if (mx - mn < 1e-9) return "";
+    if (mx - mn < 0.5) { mn -= 1; mx += 1; }
+    const W = 300, H = 100;
+    const pt = (d) => d.map((v, i) => ((i * W) / (d.length - 1)).toFixed(1) + "," + (H - 4 - ((v - mn) * (H - 8)) / (mx - mn)).toFixed(1));
+    const pa = pt(a);
+    const flaeche = "M0," + H + " L" + pa.join(" L") + " L" + W + "," + H + " Z";
+    const u = einheit ? " " + einheit : "";
+    return '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" style="color:var(--secondary-text-color)">' +
+      '<path d="' + flaeche + '" fill="currentColor" opacity=".12"/>' +
+      (b ? '<polyline points="' + pt(b).join(" ") + '" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" opacity=".7" vector-effect="non-scaling-stroke"/>' : "") +
+      '<polyline points="' + pa.join(" ") + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
+      '<span class="cm cx">' + this._zahl(mx) + u + '</span><span class="cm cn">' + this._zahl(mn) + u + "</span>";
+  }
+
+  _zeichneEinzeln(r) {
+    const def = r.def;
+    const gross = r.el.classList.contains("s-gross");
+    const breit = r.el.classList.contains("s-breit");
+    if (def.typ === "status") {
+      const e = this._fe(0);
+      const segs = e ? this._bandSegs(e, this._config.band_std) : [];
+      let tot = 0;
+      segs.forEach((s) => { tot += s[1]; });
+      const sig = segs.map((s) => s[0] + ":" + Math.round(s[1] / 30000)).join(",");
+      if (sig !== r.spKey) {
+        r.spKey = sig;
+        r.band.innerHTML = segs.map((s) => '<i style="width:' + ((s[1] / tot) * 100).toFixed(2) + "%;background:" + bandFarbe(s[0]) + '"></i>').join("");
+      }
+      return;
+    }
+    let eIst, eSoll, f;
+    if (def.typ === "kombi") { eIst = this._fe(def.ist); eSoll = this._fe(def.soll); f = def.ist; }
+    else if (def.typ === "feld") {
+      f = def.f;
+      if (HEX.indexOf(f) >= 0 || def.tag === "z") return;
+      eIst = this._fe(f);
+    } else return;
+    const n = gross ? 60 : 30;
+    const a = eIst ? this._werte(eIst, this._config.verlauf_min, n) : null;
+    const b = eSoll ? this._werte(eSoll, this._config.verlauf_min, n) : null;
+    const modus = gross ? "g" : breit ? "b" : "k";
+    const sig = modus + (a ? a[a.length - 1] : "") + "|" + (b ? b[b.length - 1] : "") + "|" + (a ? a[0] : "");
+    if (sig === r.spKey) return;
+    r.spKey = sig;
+    const einh = this._einheit(f, eIst ? this._hass.states[eIst] : null);
+    if (gross) { r.chart.innerHTML = this._grossChart(a, b, einh); r.sp.innerHTML = ""; }
+    else { r.sp.innerHTML = this._spark(a, b, breit ? 120 : 46, 20); r.chart.innerHTML = ""; }
+  }
+
+  _zeichneAlle() {
+    for (const id in this._chips) this._zeichneEinzeln(this._chips[id]);
+  }
+
+  /* ---------- Aktualisieren ---------- */
+
+  _wechsel(r, key, st) {
+    if (r.key === undefined) {
+      r.key = key;
+      let t = st && st.last_changed ? Date.parse(st.last_changed) : NaN;
+      if (isNaN(t) || t > Date.now()) t = Date.now();
+      r.t = t;
+    } else if (key !== r.key) {
+      r.key = key;
+      r.t = Date.now();
+      r.ch.classList.remove("neu");
+      void r.ch.offsetWidth;
+      r.ch.classList.add("neu");
+    }
+  }
+
+  _fxSetzen(r, key, html) {
+    if (r.fxKey === key) return;
+    r.fxKey = key;
+    r.fx.innerHTML = html;
+  }
+
+  _aktualisiere() {
+    if (!this._hass || !this._gebaut) return;
+    this._sammeln();
+
+    for (const id in this._chips) {
+      const r = this._chips[id];
+      const def = r.def;
+      if (def.typ === "feld") this._upFeld(r, def);
+      else if (def.typ === "kombi") this._upKombi(r, def);
+      else if (def.typ === "status") this._upStatus(r, def);
+      else if (def.typ === "quali") this._upQuali(r, def);
+    }
+
+    this._vergleichAktualisieren();
+    this._tagSammeln();
+    if (!this._tagGeladen && !this._tagLaeuft) this._tagLaden();
+
+    // Kopfzeile
+    const zu =this._st("Hargassner Kesselzustand");
+    const code = this._fnum(0);
+    this._tz.textContent = zu && zu.state !== "unavailable" ? zu.state : code != null ? STATUS_KURZ[code] || "Code " + code : "–";
+    const sl = this._st("Hargassner Störlampe");
+    const slAn = sl && sl.state === "on";
+    this._ts.textContent = !sl ? "–" : slAn ? "STÖRUNG" : "aus";
+    this._tbs.classList.toggle("stoer", !!slAn);
+    const uhr = this._st("Hargassner Kesseluhr");
+    this._tu.textContent = uhr && uhr.state !== "unavailable" ? uhr.state : "–";
+
+    // Schaltzustände
+    this._sw.forEach((s) => {
+      const st = this._st(s.name);
+      s.da = !!st && st.state !== "unavailable" && st.state !== "unknown";
+      s.an = !!st && st.state === "on";
+      s.el.classList.toggle("an", s.an);
+      const key = st ? st.state : "";
+      if (s.key === undefined) {
+        s.key = key;
+        let t = st && st.last_changed ? Date.parse(st.last_changed) : NaN;
+        if (isNaN(t) || t > Date.now()) t = Date.now();
+        s.t = t;
+      } else if (key !== s.key) {
+        s.key = key;
+        s.t = Date.now();
+        s.ch.classList.remove("neu");
+        void s.ch.offsetWidth;
+        s.ch.classList.add("neu");
+      }
+    });
+
+    this._tz.parentNode.dataset.eid = this._eid("Hargassner Kesselzustand") || "";
+    this._ts.parentNode.dataset.eid = this._eid("Hargassner Störlampe") || "";
+    this._tu.parentNode.dataset.eid = this._eid("Hargassner Kesseluhr") || "";
+    this._sw.forEach((s) => { s.el.dataset.eid = this._eid(s.name) || ""; });
+  }
+
+  _upFeld(r, def) {
+    const f = def.f;
+    const st = this._fst(f);
+    const txt = this._wertText(f, st);
+    if (r.vtx.textContent !== txt) r.vtx.textContent = txt;
+    const basis = this._beschr(f, st);
+    const nt = this._set.notizen ? this._notes[def.id] : "";
+    const b = nt ? "✎ " + nt : basis;
+    if (r.d.textContent !== b) {
+      r.d.textContent = b;
+      r.d.title = nt ? nt + "\n(" + basis + ")" : basis;
+      r.d.classList.toggle("nt", !!nt);
+    }
+    const n = st ? Number(st.state) : NaN;
+    const sk = SKALA[f];
+    if (sk && !isNaN(n) && !(f === 10 && n >= 140)) {
+      r.bar.className = "bar " + sk[2];
+      r.bar.style.width = this._prozent(f, n).toFixed(1) + "%";
+    } else r.bar.style.width = "0";
+    r.el.dataset.eid = this._fe(f) || "";
+    this._wechsel(r, txt, st);
+  }
+
+  _upKombi(r, def) {
+    const ist = this._fnum(def.ist), soll = this._fnum(def.soll);
+    const sIst = this._fst(def.ist), sSoll = this._fst(def.soll);
+    const u = this._einheit(def.ist, sIst);
+    r.vi.textContent = ist == null ? "–" : this._zahl(ist) + (u ? " " + u : "");
+    r.vs.textContent = "";
+    r.vi.dataset.eid = this._fe(def.ist) || "";
+    let d = "–";
+    let plain = "–";
+    if (soll != null) {
+      const su = "Soll " + this._zahl(soll) + (u ? " " + u : "");
+      let rest = "";
+      if (ist != null) {
+        const diff = ist - soll;
+        rest = Math.abs(diff) < 0.05 ? "passt genau"
+          : this._zahl(Math.abs(diff)) + (u === "%" ? "" : " " + (u || "")).trimEnd() + (diff < 0 ? " darunter" : " darüber");
+      }
+      d = '<span data-eid="' + esc(this._fe(def.soll) || "") + '">' + esc(su) + "</span>" + (rest ? " · " + esc(rest) : "");
+      plain = su + " " + rest;
+    }
+    if (r.dSig !== d) { r.dSig = d; r.d.innerHTML = d; r.d.title = plain; }
+    if (ist != null && soll != null) {
+      // Abweichungsbalken: Soll liegt in der Mitte, der Balken wächst zur Seite der Abweichung
+      const bereich = def.ist === 1 ? 2 : 5;
+      const dev = ist - soll;
+      const anteil = Math.min(1, Math.abs(dev) / bereich) * 50;
+      r.bar.className = "bar " + (dev < 0 ? "kb" : "kw");
+      r.bar.style.width = anteil.toFixed(1) + "%";
+      r.bar.style.left = (dev < 0 ? 50 - anteil : 50).toFixed(1) + "%";
+      r.soll.style.display = "block";
+      r.soll.style.left = "50%";
+    } else {
+      r.bar.style.width = "0";
+      r.soll.style.display = "none";
+    }
+    r.el.dataset.eid = this._fe(def.ist) || "";
+    this._wechsel(r, r.vi.textContent + "|" + (soll == null ? "" : this._zahl(soll)), sIst || sSoll);
+  }
+
+  _upStatus(r, def) {
+    const st = this._fst(0);
+    const code = this._fnum(0);
+    const txt = code == null ? "–" : STATUS_KURZ[code] || "Code " + code;
+    r.vtx.textContent = txt;
+    r.d.textContent = code == null ? "" : "Code " + code + ": " + (STATUS_LANG[code] || "unbekannt");
+    const kl = code == null ? "" : statusKlasse(code);
+    if (kl !== r.klasse) {
+      ["lb", "glut", "zu", "zu0", "rg", "aus"].forEach((k) => r.el.classList.remove(k));
+      if (kl) r.el.classList.add(kl);
+      r.klasse = kl;
+    }
+    r.pd.style.display = code === 9 ? "inline-block" : "none";
+    const fx = kl === "lb" ? feuerHtml() : kl === "glut" ? haeufchenHtml() : kl === "zu" ? FLAMME_HTML : "";
+    this._fxSetzen(r, kl, fx);
+    r.el.dataset.eid = this._fe(0) || "";
+    this._wechsel(r, txt, st);
+  }
+
+  _upQuali(r) {
+    const code = this._fnum(0), o = this._fnum(1), s = this._fnum(21);
+    const ok = code === 9 && o != null && s != null;
+    const c = this._config;
+    let kl = "q-nb", ico = "mdi:clock-outline", txt = "Keine Wertung", desc = "Wird nur beurteilt, wenn der Kessel voll heizt.", dev = 0;
+    if (ok) {
+      dev = o - s;
+      const ad = Math.abs(dev);
+      if (ad <= c.qualitaet_gut) { kl = "q-gut"; ico = "mdi:check-circle-outline"; txt = "Sauber"; desc = "Luftmenge passt genau zu den Pellets."; }
+      else if (ad <= c.qualitaet_mittel) {
+        kl = "q-mid"; ico = "mdi:tune-variant"; txt = "Fast ideal";
+        desc = dev < 0 ? "Etwas zu wenig Luft, läuft aber normal." : "Etwas zu viel Luft, läuft aber normal.";
+      } else {
+        kl = "q-ab"; ico = "mdi:tune-variant"; txt = "Nicht ideal";
+        desc = dev < 0 ? "Zu wenig Luft: Pellets brennen nicht ganz sauber." : "Zu viel Luft: Wärme geht über den Kamin verloren.";
+      }
+    }
+    if (kl !== r.klasse) {
+      ["q-gut", "q-mid", "q-ab", "q-nb"].forEach((k) => r.el.classList.remove(k));
+      r.el.classList.add(kl);
+      r.klasse = kl;
+    }
+    r.qi.setAttribute("icon", ico);
+    r.vtx.textContent = txt;
+    r.d.textContent = desc;
+    r.d.title = desc;
+    const pos = Math.max(0, Math.min(100, ((dev + 4) / 8) * 100));
+    r.qm.style.left = pos + "%";
+    r.dt.textContent = ok ? "O2 " + this._zahl(o) + " % · Soll " + this._zahl(s) + " %" : "";
+    let tip = "Vergleich von Abgas-O2 (Feld 1) mit dem Soll (Feld 21), nur im Leistungsbrand.";
+    const e1 = this._fe(1);
+    if (ok && e1 && this._ser[e1]) {
+      const grenze = Date.now() - 600000;
+      const pts = this._ser[e1].filter((p) => p[0] >= grenze);
+      if (pts.length) {
+        const m = pts.reduce((x, p) => x + p[1], 0) / pts.length - s;
+        tip += " Durchschnitt der letzten 10 Minuten: " + (m >= 0 ? "+" : "−") + this._zahl(Math.abs(m)) + " Prozentpunkte zum Soll.";
+      }
+    }
+    r.el.title = tip;
+    r.el.dataset.eid = this._fe(1) || "";
+    this._wechsel(r, kl + txt, null);
+  }
+
+  /* ---------- Werkzeuge: Vergleich, Notizen, Kopieren, Tagesübersicht ---------- */
+
+  _werkzeugeVerdrahten() {
+    const r = this._root;
+    r.querySelectorAll("[data-w]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.w;
+        this._set[k] = !this._set[k];
+        this._werkzeugeAnwenden();
+        this._aktualisiere();
+        this._layoutSpeichern();
+      });
+    });
+    r.querySelectorAll(".lg").forEach((x) => {
+      x.addEventListener("click", () => {
+        const k = x.dataset.tag;
+        if (this._tagAus[k]) delete this._tagAus[k];
+        else this._tagAus[k] = true;
+        x.classList.toggle("aus", !!this._tagAus[k]);
+        this._filtern();
+        this._layoutSpeichern();
+      });
+    });
+    r.querySelector(".kop").addEventListener("click", (ev) => this._kopieren(ev.target));
+    r.querySelector(".snap").addEventListener("click", () => this._snapSetzen());
+    r.querySelector(".snapx").addEventListener("click", () => this._snapLoeschen());
+    r.querySelector(".nurg").addEventListener("change", (ev) => {
+      this._nurGeaendert = ev.target.checked;
+      this._filtern();
+    });
+    r.querySelector(".dok").addEventListener("click", () => this._notizSpeichern(false));
+    r.querySelector(".dweg").addEventListener("click", () => this._notizSpeichern(true));
+    r.querySelector(".dnein").addEventListener("click", () => { r.querySelector(".dlg").style.display = "none"; });
+    this._werkzeugeAnwenden();
+  }
+
+  _werkzeugeAnwenden() {
+    const r = this._root;
+    if (!r.querySelector(".heute-w")) return;
+    r.querySelectorAll("[data-w]").forEach((b) => b.classList.toggle("on", !!this._set[b.dataset.w]));
+    r.querySelector(".heute-w").style.display = this._set.tag ? "" : "none";
+    r.querySelector(".vgp").style.display = this._set.vergleich ? "" : "none";
+    this._grid.classList.toggle("notiz", !!this._set.notizen);
+    if (!this._set.vergleich) {
+      this._snap = null;
+      this._nurGeaendert = false;
+      r.querySelector(".nurg").checked = false;
+    }
+    this._filtern();
+  }
+
+  _anzeige(r) {
+    if (r.def.typ === "kombi") return r.vi.textContent;
+    return r.vtx ? r.vtx.textContent : "";
+  }
+
+  _snapSetzen() {
+    const w = {};
+    for (const id in this._chips) w[id] = this._anzeige(this._chips[id]);
+    this._snap = { t: Date.now(), w };
+    this._vergleichAktualisieren();
+  }
+
+  _snapLoeschen() {
+    this._snap = null;
+    this._nurGeaendert = false;
+    this._root.querySelector(".nurg").checked = false;
+    this._vergleichAktualisieren();
+    this._filtern();
+  }
+
+  _vergleichAktualisieren() {
+    const info = this._root.querySelector(".vgi");
+    if (!info) return;
+    if (!this._set.vergleich || !this._snap) {
+      for (const id in this._chips) {
+        const c = this._chips[id];
+        if (c.el.classList.contains("vgd")) { c.el.classList.remove("vgd"); c.vgl.textContent = ""; }
+      }
+      info.textContent = this._set.vergleich
+        ? "Noch keine Momentaufnahme. Speichern, am Kessel etwas ändern und dann sehen, welche Felder reagieren."
+        : "";
+      return;
+    }
+    let n = 0;
+    for (const id in this._chips) {
+      const c = this._chips[id];
+      const vor = this._snap.w[id];
+      const jetzt = this._anzeige(c);
+      const ge = vor !== undefined && vor !== jetzt;
+      c.el.classList.toggle("vgd", ge);
+      const t = ge ? vor + " → " + jetzt : "";
+      if (c.vgl.textContent !== t) c.vgl.textContent = t;
+      if (ge) n++;
+    }
+    info.textContent = "Momentaufnahme von " + new Date(this._snap.t).toLocaleTimeString("de-AT") + " · " + n + " Felder verändert";
+    if (this._nurGeaendert) this._filtern();
+  }
+
+  _notizOeffnen(id) {
+    const r = this._root;
+    const c = this._chips[id];
+    if (!c) return;
+    this._notizId = id;
+    r.querySelector(".dt1").textContent = "Notiz zu Feld " + c.def.idx + " (" + c.def.name + ")";
+    const ta = r.querySelector(".dta");
+    ta.value = this._notes[id] || "";
+    ta.rows = 4;
+    r.querySelector(".dok").style.display = "";
+    r.querySelector(".dweg").style.display = "";
+    r.querySelector(".dlg").style.display = "flex";
+    ta.focus();
+  }
+
+  _notizSpeichern(loeschen) {
+    const r = this._root;
+    const id = this._notizId;
+    if (id && this._chips[id]) {
+      const t = loeschen ? "" : r.querySelector(".dta").value.trim();
+      if (t) this._notes[id] = t;
+      else delete this._notes[id];
+      const c = this._chips[id];
+      c.el.dataset.s = c.base + " " + t.toLowerCase();
+      this._layoutSpeichern();
+      this._aktualisiere();
+    }
+    this._notizId = null;
+    r.querySelector(".dlg").style.display = "none";
+  }
+
+  async _kopieren(btn) {
+    const z = [];
+    z.push("Hargassner Momentaufnahme " + new Date().toLocaleString("de-AT"));
+    const code = this._fnum(0);
+    z.push("Kesselstatus: " + (code == null ? "–" : code + " (" + (STATUS_LANG[code] || "unbekannt") + ")"));
+    const uhr = this._st("Hargassner Kesseluhr");
+    z.push("Kesseluhr: " + (uhr ? uhr.state : "–"));
+    z.push("Schaltzustände: " + this._sw.map((s) => s.name.replace("Hargassner ", "") + "=" + (s.da ? (s.an ? "ein" : "aus") : "?")).join(", "));
+    z.push("");
+    z.push("Nr | Name | Wert | Einheit | Notiz");
+    for (let i = 0; i < ANZAHL; i++) {
+      const st = this._fst(i);
+      const roh = st ? st.state : "–";
+      let w = roh;
+      if (HEX.indexOf(i) >= 0 && st && !isNaN(Number(roh))) w = roh + " (0x" + Math.round(Number(roh)).toString(16).toUpperCase() + ")";
+      z.push(pad(i) + " | " + eintrag(i)[0] + " | " + w + " | " + this._einheit(i, st) + " | " + (this._notes[String(i)] || ""));
+    }
+    if (this._snap) {
+      z.push("");
+      z.push("Geändert seit Momentaufnahme von " + new Date(this._snap.t).toLocaleTimeString("de-AT") + ":");
+      for (const id in this._chips) {
+        const c = this._chips[id];
+        if (c.el.classList.contains("vgd")) z.push(c.def.idx + " " + c.def.name + ": " + this._snap.w[id] + " → " + this._anzeige(c));
+      }
+    }
+    const text = z.join("\n");
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+        this._root.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (e2) { ok = false; }
+    }
+    if (ok) {
+      btn.textContent = "Kopiert (" + ANZAHL + " Felder)";
+      setTimeout(() => { btn.textContent = "Werte kopieren"; }, 2500);
+    } else {
+      // Fallback: Text zum manuellen Kopieren anzeigen
+      const r = this._root;
+      this._notizId = null;
+      r.querySelector(".dt1").textContent = "Zum Kopieren: Strg+A, dann Strg+C";
+      const ta = r.querySelector(".dta");
+      ta.value = text;
+      ta.rows = 12;
+      r.querySelector(".dok").style.display = "none";
+      r.querySelector(".dweg").style.display = "none";
+      r.querySelector(".dlg").style.display = "flex";
+      ta.focus();
+      ta.select();
+    }
+  }
+
+  _tagStart() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  async _tagLaden() {
+    if (this._tagLaeuft || !this._hass) return;
+    const e = this._fe(0);
+    if (!e) return;
+    this._tagLaeuft = true;
+    try {
+      const start = this._tagStart();
+      const pfad = "history/period/" + new Date(start).toISOString() + "?filter_entity_id=" + e +
+        "&end_time=" + new Date().toISOString() + "&minimal_response&no_attributes";
+      const res = await this._hass.callApi("GET", pfad);
+      const arr = [];
+      ((res && res[0]) || []).forEach((x) => {
+        const n = Number(x.state);
+        const t = Date.parse(x.last_changed || x.last_updated);
+        if (!isNaN(n) && !isNaN(t)) arr.push([Math.max(t, start), n]);
+      });
+      const letzte = arr.length ? arr[arr.length - 1][0] : 0;
+      const alt = this._tag || [];
+      this._tag = arr.concat(alt.filter((p) => p[0] > letzte));
+      this._tagTag = new Date().toDateString();
+      this._tagGeladen = true;
+      try {
+        const ep = this._fe(83);
+        if (ep) {
+          const r2 = await this._hass.callApi("GET", "history/period/" + new Date(start).toISOString() +
+            "?filter_entity_id=" + ep + "&end_time=" + new Date().toISOString() + "&minimal_response&no_attributes");
+          const a2 = ((r2 && r2[0]) || []).map((x) => Number(x.state)).filter((n) => !isNaN(n));
+          this._pelBasis = a2.length ? a2[0] : null;
+        }
+      } catch (e2) { this._pelBasis = null; }
+    } catch (err) {
+      setTimeout(() => { this._tagLaeuft = false; }, 30000);
+      return;
+    }
+    this._tagLaeuft = false;
+    this._tagBerechnen();
+  }
+
+  _tagSammeln() {
+    const e = this._fe(0);
+    if (!e) return;
+    if (this._tagTag && this._tagTag !== new Date().toDateString()) {
+      this._tag = null;
+      this._tagGeladen = false;
+      this._tagTag = null;
+      return;
+    }
+    const st = this._hass.states[e];
+    const n = st ? Number(st.state) : NaN;
+    if (isNaN(n)) return;
+    const arr = this._tag || (this._tag = []);
+    const l = arr.length ? arr[arr.length - 1] : null;
+    if (!l || l[1] !== n) {
+      let t = Date.parse(st.last_changed);
+      if (isNaN(t)) t = Date.now();
+      arr.push([Math.max(t, this._tagStart()), n]);
+    }
+  }
+
+  _tagBerechnen() {
+    if (!this._tag || !this._tag.length || !this._root) return;
+    const jetzt = Date.now();
+    let lb = 0, zu = 0, re = 0, en = 0, ks = 0;
+    for (let i = 0; i < this._tag.length; i++) {
+      const t = this._tag[i][0], c = this._tag[i][1];
+      const t2 = i + 1 < this._tag.length ? this._tag[i + 1][0] : jetzt;
+      if (c === 9) lb += Math.max(0, t2 - t);
+      if (i > 0 && this._tag[i - 1][1] !== c) {
+        if (c === 4 || c === 5) ks++;
+        else if (c === 7) zu++;
+        else if (c === 15) re++;
+        else if (c === 11) en++;
+      }
+    }
+    const set = (k, v) => {
+      const el = this._root.querySelector(k);
+      if (el && el.textContent !== v) el.textContent = v;
+    };
+    set(".h-lb", Math.floor(lb / 3600000) + " h " + Math.floor((lb % 3600000) / 60000) + " min");
+    set(".h-ks", String(ks));
+    set(".h-zu", String(zu));
+    set(".h-re", String(re));
+    set(".h-en", String(en));
+    const sp = this._fst(83);
+    const np = sp ? Number(sp.state) : NaN;
+    set(".h-pe", this._pelBasis != null && !isNaN(np) ? Math.max(0, np - this._pelBasis) + " kg" : "–");
+  }
+
+  _tick() {
+    if (!this._gebaut) return;
+    const now = Date.now();
+    if (this._konstAus && now - (this._konstT || 0) > 60000) { this._konstT = now; this._filtern(); }
+    for (const id in this._chips) {
+      const r = this._chips[id];
+      const a = (now - r.t) / 1000;
+      const t = a < 2 ? "" : a > 120 ? ">120s" : Math.floor(a) - 1 + "s";
+      if (r.ag.textContent !== t) r.ag.textContent = t;
+    }
+    this._sw.forEach((s) => {
+      let t;
+      if (!s.da) t = "nicht verfügbar";
+      else {
+        const sek = Math.max(0, Math.floor((now - s.t) / 1000));
+        let seit;
+        if (sek < 60) seit = sek + " s";
+        else if (sek < 3600) seit = Math.floor(sek / 60) + " min";
+        else if (sek < 86400) seit = Math.floor(sek / 3600) + " h " + Math.floor((sek % 3600) / 60) + " min";
+        else seit = Math.floor(sek / 86400) === 1 ? "1 Tag" : Math.floor(sek / 86400) + " Tagen";
+        t = (s.an ? "ein" : "aus") + " seit " + seit;
+      }
+      if (s.zz.textContent !== t) s.zz.textContent = t;
+    });
+    this._ticks = (this._ticks || 0) + 1;
+    if (this._ticks % 5 === 0) this._tagBerechnen();
+    if (this._ticks % 10 === 0 && this._histGeladen) this._zeichneAlle();
+    if (this._filter === "neu" && this._ticks % 2 === 0) this._filtern();
+  }
+}
+
+customElements.define("hargassner-felder-card", HargassnerFelderCard);
+
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "hargassner-felder-card",
+  name: "Hargassner Felder",
+  description: "Alle Felder der pm-Zeile live, mit Verlauf, Filter, Anordnen und Größe ändern",
+});

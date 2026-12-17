@@ -1,0 +1,171 @@
+# Hargassner Pelletkessel mit Lambda Hatronic in Home Assistant
+
+Ein ESP32 liest die Daten der seriellen Schnittstelle eines Hargassner-Pelletkessels mit. ESPHome macht daraus Sensoren für Home Assistant (HA). Dazu gibt es eine eigene HA-Karte, die alle Felder live zeigt.
+
+Getestet an einem **Hargassner Classic 22.3** (22 kW, Baujahr 2015) mit der Steuerung **Lambda Hatronic** (HSV 22, Softwarestand V4.3h). Bei anderen Modellen oder Softwareständen können Felder, Bits und Statuscodes abweichen. Alle Angaben hier sind aus Messungen an diesem einen Kessel abgeleitet und keine offizielle Herstellerdokumentation.
+
+Der Kessel wird **nur gelesen**, nicht gesteuert.
+
+## Sicherheit (bitte zuerst lesen)
+
+- Kessel vor dem Einstecken ausschalten und nur die **freie** RJ45-Buchse an der Ein-/Ausgabeplatine verwenden.
+- Nichts an den Klemmen X5 und am Stecker X6 anfassen. Das beige Kabel in X6 nicht entfernen.
+- Die Schnittstelle ist **RS232** (±9 bis 12 V). Direkt an einen ESP32 darf sie nicht, immer über einen MAX3232-Pegelwandler.
+- Keine 5 V aus dem Kessel abgreifen (weder RJ45 noch X5 noch X6). 5 V kommen von einem eigenen USB-Netzteil.
+- Nichts auf RJ45-Pin 5 senden. Das Befehlsformat zum Steuern ist unbekannt.
+- Kesselparameter nicht verstellen. Keine Störung absichtlich auslösen.
+- Arbeiten an der Kesselelektronik nur mit Elektrofachkenntnis. Du handelst auf eigene Verantwortung.
+
+## Hardware
+
+- ESP32 (getestet: `esp32dev`)
+- MAX3232-Modul (RS232 auf 3,3 V)
+- RJ45-auf-DB9-Adapter oder ein selbst gebautes Kabel zur freien RJ45-Buchse
+- eigenes 5-V-USB-Netzteil
+
+Verdrahtung ESP32: **GPIO16 = RX, GPIO17 = TX** (UART 19200 Baud, 8N1). Die Pinbelegung der RJ45-Buchse bitte nach der Hargassner-Unterlage zur RJ45-Belegung prüfen und den Kesselausgang (TX) mit RX des MAX3232 verbinden. Pin 5 bleibt unbelegt.
+
+## Was der Kessel sendet
+
+Etwa alle 0,65 s kommen Textzeilen (Zeichensatz Latin-1):
+
+| Zeile | Inhalt |
+|---|---|
+| `pm <95 Werte>` | alle Messwerte und Schaltzustände |
+| `tm JJJJ-MM-TT HH:MM:SS` | Kesseluhr |
+| `z HH:MM:SS <Text>` | Meldungen und Ereignisse |
+
+## Einbau
+
+### 1. ESPHome
+
+1. `esphome/hargassner-wlan.yaml` in ESPHome übernehmen.
+2. `secrets.yaml` nach dem Muster `secrets.yaml.example` anlegen.
+3. In der YAML beim Eintrag `ap:` das Passwort `MEIN_PASSWORT_123` durch ein eigenes (mindestens 8 Zeichen) ersetzen.
+4. Beim ersten Mal per USB flashen, danach drahtlos.
+5. In HA wird das Gerät erkannt (ESPHome-Integration). Es entstehen etwa 110 Entitäten.
+
+Der Code liest die `pm`-Zeile und veröffentlicht jedes Feld als Sensor. Geprüfte Felder haben sprechende Namen, alle anderen heißen `Hargassner UNBEKANNT Feld NNN`.
+
+### 2. Karte in Home Assistant
+
+1. `homeassistant/hargassner-felder-card.js` nach `config/www/` kopieren.
+2. Unter Einstellungen → Dashboards → Ressourcen hinzufügen: `/local/hargassner-felder-card.js?v=1` (Typ: JavaScript-Modul). Nach einer neuen Version die Zahl hinter `?v=` erhöhen und den Browser mit Strg+F5 neu laden.
+3. Karte im Dashboard einfügen:
+
+```yaml
+type: custom:hargassner-felder-card
+title: Hargassner Felder
+chip_breite: 130
+beschreibung: true
+grid_options:
+  columns: full
+```
+
+Weitere Optionen: `verlauf_min`, `band_std`, `qualitaet_gut`, `qualitaet_mittel`, `layout_name`.
+
+Die Karte sucht die Entitäten über den Anzeigenamen (zum Beispiel „Hargassner Kesseltemperatur“). Wer Entitäten umbenennt, muss die Namen in der Karte (`BEKANNT`) anpassen.
+
+Funktionen: Filter (Alle, Unbekannte, Geändert, Bekannte), Suche, Verlaufslinien, Anordnen und Größe ändern per Ziehen, Ist/Soll-Felder, Statuseffekte, Verbrennungsbewertung, Tagesübersicht, Notizen, Vergleich mit Momentaufnahme.
+
+## Felder der `pm`-Zeile (Nummer = Position ab 0)
+
+Sicher (bestätigt):
+
+| Nr. | Bedeutung |
+|---|---|
+| 0 | Kesselstatus (siehe unten) |
+| 1 | Abgas-Sauerstoff (O2) ist |
+| 2 | Kesseltemperatur |
+| 3 | Rauchgastemperatur |
+| 4 / 5 | Außentemperatur / gemittelt |
+| 6 / 7 | Vorlauf Heizkreis 1 / 2 |
+| 8 / 9 | Vorlauf-Sollwert Heizkreis 1 / 2 |
+| 10 | Boilertemperatur (140 = kein Fühler) |
+| 11 | Fremdwärmetemperatur |
+| 12 | Förderung in %: die Einschubschnecke läuft pro etwa 10-s-Zyklus so viele Zehntelsekunden wie der Wert |
+| 13 | Kessel-Sollwert (72 °C) |
+| 14 / 15 | Raumtemperatur Heizkreis 1 / 2, gemessen am Raumfühler einschließlich Drehknopf (nicht der Sollwert, etwa 85 % sicher) |
+| 16 | Strom Einschubschnecke (mA) |
+| 17 | Strom Raumaustragung (immer 0, wenn nicht vorhanden) |
+| 18 | Strom Rostmotor (A) |
+| 19 | Strom Putzmotor (A), 1,5 bis 1,9 A etwa 19 s in der Reinigung |
+| 20 | Saugzug in % |
+| 21 | O2-Sollwert |
+| 50 | Luft in % |
+| 60 | Saugsonde: Position der automatischen Umschalteinheit (AUE), 1 bis 3 |
+| 61 | Positionswert der AUE (etwa 6 bis 7 bei Sonde 1, 71 bei Sonde 2, 130 bei Sonde 3) |
+| 63 / 64 | Betriebszustand Heizkreis 1 / 2: 0 aus, 1 Heizen, 2 Absenken |
+| 76 / 77 | Schalterstellung am Raumfühler Heizkreis 1 / 2: 0 Uhr, 1 Mond, 2 Sonne |
+| 82 | Laufzeit der Einschubschnecke in Minuten (+1 je 60 s) |
+| 85 | Saugzug-Sollwert der Regelung |
+
+Vermutet: Feld 83 ist der Pelletverbrauch gesamt in kg (etwa 80 % sicher, +1 je etwa 6,5 min Laufzeit der Einschubschnecke, nicht geeicht). Felder 22 bis 24, 51, 62 und 52 bis 59 sind offen oder nur geraten. Die übrigen Felder sind konstant oder immer 0.
+
+### Digitalwörter (hexadezimal, Felder 86 bis 94)
+
+| Wort | Bit | Bedeutung |
+|---|---|---|
+| 087 | 0x01 / 0x02 | Mischer Heizkreis 1 zu / auf |
+| 087 | 0x04 / 0x08 | Mischer Heizkreis 2 zu / auf |
+| 087 | 0x10 / 0x20 | Pumpe Heizkreis 1 / 2 |
+| 087 | 0x40 / 0x80 | Boilerpumpe 1 / Störlampe |
+| 088 | 0x02 | Boilerpumpe 2 / Fernleitungspumpe |
+| 088 | 0x04 | Raumaustragung (5 s nach Saugerstart) |
+| 088 | 0x08 | rückwärts |
+| 088 | 0x10 | Netzrelais |
+| 088 | 0x20 | Heizelement der Zündung (noch nicht gesehen) |
+| 088 | 0x40 / 0x80 | Pellets-Sauger / Lambdasonden-Heizung |
+| 089 | 0x01 / 0x02 | Putzen Freigabe / Putzmotor ein |
+| 089 | 0x04 / 0x08 | Rostmotor ein / rückwärts (Rost zu) |
+| 089 | 0x10 | Zündgebläse |
+| 089 | 0x20 / 0x40 | Einschubschnecke rückwärts / ein |
+| 090 | 0x02 | Füllstandsmelder (gesetzt = leer) |
+| 090 | 0x10 | Saugzuggebläse-Ausgang |
+| 090 | 0x01 / 0x04 | Sicherheitstemperaturbegrenzer / externe Anforderung (unverifiziert) |
+| 090 | 0x40 | normal gesetzt, fällt in der Reinigung viermal kurz weg (vermutlich Stellungsschalter der Putzeinrichtung) |
+
+Die übrigen Digitalwörter (086, 091 bis 094) sind konstant.
+
+## Kesselstatus (Feld 0)
+
+| Code | Bedeutung |
+|---|---|
+| 0 | Heizung aus / Frostschutz (auch im Handbetrieb) |
+| 1 | Nachfüllen in Kürze (Ausbrand, etwa 7 min) |
+| 2 | Pellets nachfüllen (Saugen) |
+| 3 | Rost-Check (etwa 4 s auf, 6 s zu) |
+| 4 / 5 | Kessel Start (5 ist eine Variante und wird von 6 gefolgt) |
+| 6 | Einschubschnecke fördert / Zündüberwachung (nach Stillstand von mehr als etwa 15 min, Parameter P1, oder nach Entaschung) |
+| 7 | Zündung (nie gesehen) |
+| 9 | Leistungsbrand |
+| 10 | Gluterhaltung (ab Kessel 76 °C, Neustart bei 70 °C) |
+| 11 | Entaschung einleiten |
+| 12 | Entaschung / Ausbrand (10:00 min, Parameter Q3) |
+| 13 | Entaschung / Rostbewegung (28 bis 36 s) |
+| 15 | Reinigung Start (Rost auf, etwa 9 s) |
+| 16 | Reinigung (Putzmotor, etwa 19 s) |
+| 17 | Reinigung Ende (Rost zu, etwa 3 s) |
+
+Ablauf einer Entaschung (rund 11 Minuten 41 Sekunden): 12 (10 min) → 13 (Rost auf/zu, zweimal) → 15 → 16 → 17 → 13 → Rost-Check 3 → 4 → 9.
+
+Die Entaschung wird nur am Ende eines Leistungsbrands geprüft (wenn der Kessel sonst in die Gluterhaltung ginge). Sie startet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 180 min beträgt (Parameter Q1, etwa 90 % sicher).
+
+## Meldungen (`z`-Zeilen)
+
+Der Kessel sendet Kürzel wie „ES Aus“ oder „Entasch Gebl“, die im Code in lesbaren Text übersetzt werden (Einschubschnecke aus, Entaschungsgebläse). Meldungen zu nicht eingebauten Modulen („Mischer 5 aus“, „HK6 Aus“, „Boiler 1 Aus“) sind harmlos. Parameteränderungen erscheinen als `Pa A: <Name> = <alt>` und `Pa N: <Name> = <neu>`.
+
+## Handbetrieb (zum Zuordnen von Ausgängen)
+
+Im Handbetrieb läuft jede Funktion nur, solange „+“ oder „−“ gehalten wird. Nur kurz, immer nur ein Ausgang, Zeit sekundengenau notieren. Beim Einschubschnecke-Test nie vorwärts fahren, rückwärts höchstens 1 bis 2 s. Im Handbetrieb gehen alle Pumpen und der Saugzug aus. Die Putzeinrichtung bewegt dort nur den Rost, der echte Putzmotor läuft nur in der automatischen Reinigung.
+
+## Offen
+
+- Heizelement der Zündung (Digitalwort 088, 0x20)
+- Felder 22, 23, 24, 51, 62, Heizkurvenpunkte 52 bis 59
+- Eichung von Feld 83
+- Steuern des Kessels (Befehlsformat unbekannt)
+
+## Hinweis
+
+Inoffizielles Privatprojekt, nicht mit Hargassner verbunden. Keine Gewähr. Hargassner ist eine Marke der Hargassner GesmbH.
