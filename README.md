@@ -29,9 +29,9 @@ Verdrahtung (nur Empfang):
 
 | Kessel (RJ45) | Aderfarbe | DB9-Loch | weiter |
 |---|---|---|---|
-| Pin 6 (RX) | gelb | 2 | MAX3232, RS232-Eingang, dann RXD an **GPIO16** des ESP32 |
+| Pin 6 (TX des Kessels, sendet die Daten) | gelb | 2 | MAX3232, RS232-Eingang, dann RXD an **GPIO16** des ESP32 |
 | Pin 8 (GND) | weiß | 5 | GND des MAX3232 und des ESP32 |
-| Pin 5 (TX) | nicht angeschlossen | - | nichts senden |
+| Pin 5 (RX des Kessels, Empfangsseite) | nicht angeschlossen | - | nichts senden |
 
 Der MAX3232 bekommt 3,3 V vom ESP32. Der ESP32 hat ein eigenes 5-V-USB-Netzteil. In der YAML stehen `rx_pin: GPIO16` und `tx_pin: GPIO17`. GPIO17 bleibt unbeschaltet, weil nur gelesen wird. UART: 19200 Baud, 8N1.
 
@@ -39,7 +39,7 @@ Der MAX3232 bekommt 3,3 V vom ESP32. Der ESP32 hat ein eigenes 5-V-USB-Netzteil.
 
 Hinweis zum Modul: Die TTL-Pins eines MAX3232-Moduls sind je nach Hersteller aus Sicht des Moduls oder des Mikrocontrollers mit TXD/RXD beschriftet. Entscheidend ist der Pin, an dem die Daten aus dem Modul herauskommen (TTL-Ausgang). Er geht an GPIO16. Kommen keine Daten an, bei ausgeschaltetem Kessel die beiden TTL-Leitungen tauschen.
 
-Der Plan enthält auch Stückliste, Legende und Schriftfeld (Zeichnung HG-V-001, Revision B).
+Der Plan enthält auch Stückliste, Legende und Schriftfeld (Zeichnung HG-V-001, Revision C).
 
 ## Was der Kessel sendet
 
