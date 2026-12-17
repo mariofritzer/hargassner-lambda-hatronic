@@ -1,0 +1,23 @@
+<svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#555"/></marker></defs>
+<rect width="900" height="260" fill="#fff"/>
+<text x="450" y="26" text-anchor="middle" font-size="18" font-weight="bold">Datenweg vom Kessel bis zur Karte</text>
+<g stroke-width="2">
+<rect x="15" y="60" width="130" height="110" rx="8" fill="#fdecea" stroke="#c0392b"/>
+<rect x="185" y="60" width="130" height="110" rx="8" fill="#eaf2fb" stroke="#2c6fb7"/>
+<rect x="355" y="60" width="130" height="110" rx="8" fill="#eaf7ea" stroke="#2e8b3e"/>
+<rect x="525" y="60" width="130" height="110" rx="8" fill="#f4f4f4" stroke="#555"/>
+<rect x="695" y="60" width="190" height="110" rx="8" fill="#fff8e1" stroke="#b8860b"/>
+</g>
+<g text-anchor="middle">
+<text x="80" y="90" font-weight="bold">Kessel</text><text x="80" y="110" font-size="12">Lambda Hatronic</text><text x="80" y="128" font-size="12">RJ45, RS232</text><text x="80" y="146" font-size="12">19200 Baud</text>
+<text x="250" y="90" font-weight="bold">MAX3232</text><text x="250" y="110" font-size="12">Pegelwandler</text><text x="250" y="128" font-size="12">RS232 → 3,3 V</text>
+<text x="420" y="90" font-weight="bold">ESP32</text><text x="420" y="110" font-size="12">ESPHome</text><text x="420" y="128" font-size="12">zerlegt die Zeilen</text><text x="420" y="146" font-size="12">pm, tm, z</text>
+<text x="590" y="90" font-weight="bold">WLAN</text><text x="590" y="110" font-size="12">ESPHome-API</text><text x="590" y="128" font-size="12">alle 10 s ein Wert</text><text x="590" y="146" font-size="12">je Sensor</text>
+<text x="790" y="90" font-weight="bold">Home Assistant</text><text x="790" y="110" font-size="12">etwa 110 Entitäten</text><text x="790" y="128" font-size="12">Verlauf, Dashboard</text><text x="790" y="146" font-size="12">Karte „Hargassner Felder“</text>
+</g>
+<g stroke="#555" stroke-width="2" marker-end="url(#a)">
+<line x1="145" y1="115" x2="183" y2="115"/><line x1="315" y1="115" x2="353" y2="115"/><line x1="485" y1="115" x2="523" y2="115"/><line x1="655" y1="115" x2="693" y2="115"/></g>
+<text x="450" y="205" text-anchor="middle" font-size="12">Der Kessel sendet etwa alle 0,65 s eine Zeile mit 95 Werten (pm), die Uhrzeit (tm) und Ereignisse (z).</text>
+<text x="450" y="224" text-anchor="middle" font-size="12">Es wird nur gelesen. Zum Kessel geht nichts zurück.</text>
+</svg>

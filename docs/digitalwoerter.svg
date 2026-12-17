@@ -1,0 +1,41 @@
+<svg viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<rect width="900" height="400" fill="#fff"/>
+<text x="450" y="26" text-anchor="middle" font-size="18" font-weight="bold">Digitalwörter: welches Bit schaltet was (bestätigt)</text>
+<g font-weight="bold" text-anchor="middle"><text x="148" y="56">Bit 0 (0x01)</text><text x="233" y="56">1 (0x02)</text><text x="318" y="56">2 (0x04)</text><text x="403" y="56">3 (0x08)</text><text x="488" y="56">4 (0x10)</text><text x="573" y="56">5 (0x20)</text><text x="658" y="56">6 (0x40)</text><text x="743" y="56">7 (0x80)</text></g>
+<g text-anchor="middle" fill="#000">
+<text x="50" y="92" font-weight="bold" text-anchor="start">Wort 087</text>
+<rect x="107" y="70" width="82" height="36" fill="#e8f5e9" stroke="#999"/><text x="148" y="86">Mischer HK1</text><text x="148" y="99">zu</text>
+<rect x="192" y="70" width="82" height="36" fill="#e8f5e9" stroke="#999"/><text x="233" y="86">Mischer HK1</text><text x="233" y="99">auf</text>
+<rect x="277" y="70" width="82" height="36" fill="#e8f5e9" stroke="#999"/><text x="318" y="86">Mischer HK2</text><text x="318" y="99">zu</text>
+<rect x="362" y="70" width="82" height="36" fill="#e8f5e9" stroke="#999"/><text x="403" y="86">Mischer HK2</text><text x="403" y="99">auf</text>
+<rect x="447" y="70" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="488" y="86">Pumpe</text><text x="488" y="99">Heizkreis 1</text>
+<rect x="532" y="70" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="573" y="86">Pumpe</text><text x="573" y="99">Heizkreis 2</text>
+<rect x="617" y="70" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="658" y="86">Boilerpumpe</text><text x="658" y="99">1</text>
+<rect x="702" y="70" width="82" height="36" fill="#ffebee" stroke="#999"/><text x="743" y="86">Störlampe</text>
+<text x="50" y="172" font-weight="bold" text-anchor="start">Wort 088</text>
+<rect x="107" y="150" width="82" height="36" fill="#f4f4f4" stroke="#999"/><text x="148" y="172" fill="#777">unbekannt</text>
+<rect x="192" y="150" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="233" y="166">Boilerpumpe 2</text><text x="233" y="179">Fernleitung</text>
+<rect x="277" y="150" width="82" height="36" fill="#fff3e0" stroke="#999"/><text x="318" y="166">Raumaustrag.</text><text x="318" y="179">5 s nach Sauger</text>
+<rect x="362" y="150" width="82" height="36" fill="#fff3e0" stroke="#999"/><text x="403" y="172">rückwärts</text>
+<rect x="447" y="150" width="82" height="36" fill="#f3e5f5" stroke="#999"/><text x="488" y="172">Netzrelais</text>
+<rect x="532" y="150" width="82" height="36" fill="#fffde7" stroke="#999" stroke-dasharray="4 3"/><text x="573" y="166">Heizelement</text><text x="573" y="179" fill="#c0392b">nie gesehen</text>
+<rect x="617" y="150" width="82" height="36" fill="#fff3e0" stroke="#999"/><text x="658" y="166">Pellets-</text><text x="658" y="179">Sauger</text>
+<rect x="702" y="150" width="82" height="36" fill="#f3e5f5" stroke="#999"/><text x="743" y="166">Lambda-</text><text x="743" y="179">Heizung</text>
+<text x="50" y="252" font-weight="bold" text-anchor="start">Wort 089</text>
+<rect x="107" y="230" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="148" y="246">Putzen</text><text x="148" y="259">Freigabe</text>
+<rect x="192" y="230" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="233" y="246">Putzmotor</text><text x="233" y="259">ein</text>
+<rect x="277" y="230" width="82" height="36" fill="#fff3e0" stroke="#999"/><text x="318" y="246">Rostmotor</text><text x="318" y="259">ein</text>
+<rect x="362" y="230" width="82" height="36" fill="#fff3e0" stroke="#999"/><text x="403" y="246">Rostmotor</text><text x="403" y="259">rückwärts</text>
+<rect x="447" y="230" width="82" height="36" fill="#f3e5f5" stroke="#999"/><text x="488" y="246">Zünd-</text><text x="488" y="259">gebläse</text>
+<rect x="532" y="230" width="82" height="36" fill="#e8f5e9" stroke="#999"/><text x="573" y="246">Einschub-</text><text x="573" y="259">schn. rückw.</text>
+<rect x="617" y="230" width="82" height="36" fill="#e8f5e9" stroke="#999"/><text x="658" y="246">Einschub-</text><text x="658" y="259">schnecke ein</text>
+<rect x="702" y="230" width="82" height="36" fill="#f4f4f4" stroke="#999"/><text x="743" y="252" fill="#777">unbekannt</text>
+<text x="50" y="332" font-weight="bold" text-anchor="start">Wort 090</text>
+<rect x="107" y="310" width="82" height="36" fill="#fffde7" stroke="#999" stroke-dasharray="4 3"/><text x="148" y="326">Sicherheits-</text><text x="148" y="339">temp.begr.?</text>
+<rect x="192" y="310" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="233" y="326">Füllstand</text><text x="233" y="339">gesetzt=leer</text>
+<rect x="277" y="310" width="82" height="36" fill="#fffde7" stroke="#999" stroke-dasharray="4 3"/><text x="318" y="326">externe</text><text x="318" y="339">Anforderung?</text>
+<rect x="447" y="310" width="82" height="36" fill="#e3f2fd" stroke="#999"/><text x="488" y="326">Saugzug-</text><text x="488" y="339">gebläse-Ausg.</text>
+<rect x="617" y="310" width="82" height="36" fill="#fffde7" stroke="#999" stroke-dasharray="4 3"/><text x="658" y="326">Putzer-</text><text x="658" y="339">Stellung?</text>
+</g>
+<text x="20" y="378" font-size="12" fill="#555">Gestrichelt = nicht sicher (unverifiziert oder Vermutung). Leere Bits sind unbekannt oder immer gleich. Die Wörter 086 und 091 bis 094 sind konstant.</text>
+</svg>

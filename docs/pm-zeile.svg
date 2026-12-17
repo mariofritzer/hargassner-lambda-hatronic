@@ -1,0 +1,21 @@
+<svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<rect width="900" height="330" fill="#fff" stroke="#fff" stroke-width="2"/>
+<text x="450" y="26" text-anchor="middle" font-size="18" font-weight="bold">Aufbau der pm-Zeile (95 Werte, Zählung ab 0)</text>
+<g font-weight="bold" font-size="11" fill="#fff" text-anchor="middle" stroke="none">
+<rect x="20" y="50" width="40" height="40" fill="#2e8b3e" stroke="#fff" stroke-width="2"/><text x="40" y="75">0</text>
+<rect x="60" y="50" width="240" height="40" fill="#4caf50" stroke="#fff" stroke-width="2"/><text x="180" y="75">1 bis 13 Messwerte</text>
+<rect x="300" y="50" width="100" height="40" fill="#66bb6a" stroke="#fff" stroke-width="2"/><text x="350" y="75">14, 15</text>
+<rect x="400" y="50" width="130" height="40" fill="#43a047" stroke="#fff" stroke-width="2"/><text x="465" y="75">16 bis 21</text>
+<rect x="530" y="50" width="90" height="40" fill="#e69138" stroke="#fff" stroke-width="2"/><text x="575" y="75">22 bis 24</text>
+<rect x="620" y="50" width="100" height="40" fill="#888" stroke="#fff" stroke-width="2"/><text x="670" y="75">25 bis 49</text>
+<rect x="720" y="50" width="30" height="40" fill="#4caf50" stroke="#fff" stroke-width="2"/><text x="735" y="75">50</text>
+<rect x="750" y="50" width="130" height="40" fill="#e69138" stroke="#fff" stroke-width="2"/><text x="815" y="75">51 bis 85</text>
+</g>
+<g font-weight="bold" font-size="11" fill="#fff" text-anchor="middle" stroke="none">
+<rect x="20" y="100" width="860" height="36" fill="#9c27b0" stroke="#fff" stroke-width="2"/><text x="450" y="123">86 bis 94: Digitalwörter in Hex (Pumpen, Mischer, Motoren, Sauger, Lambdasonde)</text></g>
+<text x="20" y="170" font-size="14" font-weight="bold">Beispiel (gekürzt)</text>
+<text x="20" y="194" font-family="monospace" font-size="12">pm 9 7.4 74 93 5.5 4.8 59.5 41.2 60 41 140 20 48 72 19.1 18.8 850 0 0.2 0 62 7.0 47 40 115 ...</text>
+<text x="20" y="262" font-size="12">0 Kesselstatus, 1 Abgas-O2, 2 Kessel, 3 Rauchgas, 4 und 5 Außen, 6 und 7 Vorlauf, 8 und 9 Vorlauf-Soll, 10 Boiler (140 = kein Fühler),</text>
+<text x="20" y="280" font-size="12">11 Fremdwärme, 12 Förderung in %, 13 Kessel-Sollwert, 14 und 15 Raumtemperatur, 16 bis 19 Ströme, 20 Saugzug, 21 O2-Sollwert.</text>
+<text x="20" y="306" font-size="12" fill="#555">Grün = sicher, orange = offen oder gemischt, grau = konstant, lila = Digitalwörter.</text>
+</svg>

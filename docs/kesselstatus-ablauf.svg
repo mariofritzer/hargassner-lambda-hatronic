@@ -1,0 +1,39 @@
+<svg viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#444"/></marker></defs>
+<rect width="900" height="520" fill="#fff"/>
+<text x="450" y="26" text-anchor="middle" font-size="18" font-weight="bold">Kesselstatus: wie der Kessel von Zustand zu Zustand wechselt</text>
+<g stroke-width="2" font-weight="bold" text-anchor="middle">
+<rect x="340" y="60" width="220" height="56" rx="8" fill="#e8f5e9" stroke="#2e8b3e"/><text x="450" y="84" fill="#000">9 Leistungsbrand</text><text x="450" y="102" font-weight="normal" fill="#000">Kessel heizt auf 76 °C</text>
+<rect x="60" y="60" width="200" height="56" rx="8" fill="#fff3e0" stroke="#e69138"/><text x="160" y="84" fill="#000">10 Gluterhaltung</text><text x="160" y="102" font-weight="normal" fill="#000">ab 76 °C, Neustart bei 70 °C</text>
+<rect x="60" y="180" width="200" height="56" rx="8" fill="#fff3e0" stroke="#e69138"/><text x="160" y="204" fill="#000">4 / 5 Kessel Start</text><text x="160" y="222" font-weight="normal" fill="#000">bei Kessel 70 °C</text>
+<rect x="60" y="290" width="200" height="56" rx="8" fill="#fff3e0" stroke="#e69138"/><text x="160" y="314" fill="#000">6 Zündüberwachung</text><text x="160" y="332" font-weight="normal" fill="#000">nur nach Stillstand über 15 min</text>
+<rect x="640" y="60" width="230" height="56" rx="8" fill="#e3f2fd" stroke="#2c6fb7"/><text x="755" y="84" fill="#000">1 Nachfüllen in Kürze</text><text x="755" y="102" font-weight="normal" fill="#000">Ausbrand, etwa 7 min</text>
+<rect x="640" y="160" width="230" height="56" rx="8" fill="#e3f2fd" stroke="#2c6fb7"/><text x="755" y="184" fill="#000">2 Saugen</text><text x="755" y="202" font-weight="normal" fill="#000">Pellets nachfüllen, etwa 1 min</text>
+<rect x="340" y="190" width="220" height="56" rx="8" fill="#e3f2fd" stroke="#2c6fb7"/><text x="450" y="214" fill="#000">11 / 12 Entaschung</text><text x="450" y="232" font-weight="normal" fill="#000">Ausbrand 10:00 min</text>
+<rect x="340" y="290" width="220" height="56" rx="8" fill="#e3f2fd" stroke="#2c6fb7"/><text x="450" y="314" fill="#000">13 Rostbewegung</text><text x="450" y="332" font-weight="normal" fill="#000">zweimal Rost auf und zu</text>
+<rect x="340" y="390" width="220" height="56" rx="8" fill="#e3f2fd" stroke="#2c6fb7"/><text x="450" y="414" fill="#000">15 → 16 → 17 Reinigung</text><text x="450" y="432" font-weight="normal" fill="#000">Rost auf, Putzmotor, Rost zu</text>
+<rect x="60" y="400" width="200" height="56" rx="8" fill="#f4f4f4" stroke="#777"/><text x="160" y="424" fill="#000">3 Rost-Check</text><text x="160" y="442" font-weight="normal" fill="#000">Rost auf und zu, etwa 10 s</text>
+<rect x="640" y="300" width="230" height="56" rx="8" fill="#f4f4f4" stroke="#777"/><text x="755" y="324" fill="#000">0 Aus / Frostschutz</text><text x="755" y="342" font-weight="normal" fill="#000">Wahlschalter Aus, auch Hand</text>
+</g>
+<g stroke="#444" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M340,88 L262,88"/>
+<path d="M160,118 L160,178"/>
+<path d="M160,238 L160,288"/>
+<path d="M262,208 C300,160 320,110 342,100"/>
+<path d="M262,318 C300,270 330,140 380,118"/>
+<path d="M450,118 L450,188"/>
+<path d="M450,248 L450,288"/>
+<path d="M450,348 L450,388"/>
+<path d="M340,420 L262,428"/>
+<path d="M60,428 C16,428 16,208 58,208" />
+<path d="M562,88 L638,88"/>
+<path d="M755,118 L755,158"/>
+<path d="M640,196 C600,180 580,130 562,104"/>
+</g>
+<text x="336" y="80" font-size="11" fill="#2e8b3e" text-anchor="end">Kessel 76 °C</text>
+<text x="170" y="150" font-size="11">Kessel 70 °C</text>
+<text x="456" y="160" font-size="11">oder Entaschung</text>
+<text x="456" y="146" font-size="11">(≥ 180 min Brand)</text>
+<text x="20" y="494" font-size="12">Der Kessel entscheidet nur am Ende eines Leistungsbrands, ob er in die Gluterhaltung geht oder entascht (Parameter Q1, 180 min).</text>
+<text x="20" y="512" font-size="12" fill="#555">Vereinfachtes Schema nach Beobachtungen am Classic 22.3, nicht alle Übergänge sind gezeichnet. Status 7 (Zündung) wurde nie gesehen.</text>
+</svg>
