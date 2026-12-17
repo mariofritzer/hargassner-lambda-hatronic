@@ -78,6 +78,40 @@ Die Karte sucht die Entitäten über den Anzeigenamen (zum Beispiel „Hargassne
 
 Funktionen: Filter (Alle, Unbekannte, Geändert, Bekannte), Suche, Verlaufslinien, Anordnen und Größe ändern per Ziehen, Ist/Soll-Felder, Statuseffekte, Verbrennungsbewertung, Tagesübersicht, Notizen, Vergleich mit Momentaufnahme.
 
+## So sieht die Karte aus und so bedienst du sie
+
+Die Bilder zeigen die Karte mit Beispielwerten (Leistungsbrand), nicht mit echten Messdaten.
+
+![Karte, ganze Ansicht](docs/karte-gesamt.png)
+
+**Oberer Bereich**
+- **Zustand, Störlampe, Kesseluhr:** Kesselzustand im Klartext, die Störlampe wird rot und blinkt bei einer Störung.
+- **Legende:** Jedes Feld hat unten rechts ein Symbol. Häkchen = sicher zugeordnet, Fragezeichen = unbekannt, aber ändert sich, `#` = Digitalwort, Zähler, Heizkurve (Vermutung), Minus = konstant. Ein Klick auf einen Legendeneintrag blendet diese Art ein oder aus.
+- **Schaltzustände:** Kacheln für Pumpen, Netzrelais, Zündgebläse, Einschubschnecke und andere Ausgänge. Grün und pulsierend = an, grau = aus, dazu die Zeit seit dem letzten Wechsel.
+- **Heute:** Leistungsbrand-Dauer, Kesselstarts, Zündungen mit Zündelement, Reinigungen, Entaschungen und eine Schätzung der verbrauchten Pellets seit 00:00 Uhr.
+
+![Oberer Bereich](docs/karte-oben.png)
+
+**Die Felder**
+- Jede Kachel zeigt Nummer in der `pm`-Zeile, Name, aktuellen Wert, eine kurze Beschreibung und rechts neben dem Wert eine Verlaufslinie der letzten 60 Minuten.
+- Ein oranger Punkt blinkt kurz, wenn sich der Wert geändert hat. Daneben steht, wie viele Sekunden das her ist.
+- **Kesselstatus** (Feld 0) hat ein Band mit den letzten 6 Stunden (grün = Leistungsbrand, orange = Gluterhaltung oder Start, blau = Entaschung und Reinigung) und passende Hintergrundeffekte, zum Beispiel Flammen im Leistungsbrand.
+- **Verbrennung:** Bewertet, ob die Luftmenge zum Restsauerstoff passt (zu wenig, passt, zu viel).
+- **Ist/Soll-Kacheln** (Kessel, Abgas-O2, Vorlauf Heizkreis 1 und 2): Der Strich in der Mitte ist der Sollwert, der Balken zeigt, wie weit der Istwert darunter oder darüber liegt.
+- **Klick auf eine Kachel** öffnet die Detailansicht der Entität in Home Assistant mit dem langen Verlauf.
+
+![Felder](docs/karte-felder.png)
+
+**Werkzeuge und Filter**
+- **Alle, Unbekannte, Geändert, Bekannte:** Filtert die Felder. „Geändert“ zeigt Felder, die sich in den letzten 60 Sekunden verändert haben.
+- **Suchen:** Findet nach Nummer, Name oder Beschreibung.
+- **Seit 24 h unverändert ausblenden:** Blendet alle Felder aus, die sich einen Tag lang nicht bewegt haben (konstante Platzhalter).
+- **Momentaufnahme speichern:** Merkt den Zustand aller Felder. Danach etwas am Kessel ändern (zum Beispiel Handbetrieb) und mit „nur Geänderte zeigen“ sehen, welche Felder reagiert haben. „Löschen“ verwirft die Momentaufnahme.
+- **Tagesübersicht, Vergleich, Notizen:** Schalten die Bereiche „Heute“, die Momentaufnahme-Leiste und die Notizfunktion ein oder aus.
+- **Notizen:** Bei eingeschalteten Notizen erscheint an jeder Kachel ein Stiftsymbol, damit lässt sich zu einem Feld ein eigener Text speichern (zum Beispiel „Display zeigt 7,2“).
+- **Werte kopieren:** Kopiert alle aktuellen Werte mit Namen als Text, praktisch zum Weitergeben oder für Auswertungen.
+- **Anordnen:** Die Kacheln bekommen einen gestrichelten Rand. Oben an der Kachel ziehst du am Griff, um sie zu verschieben, unten rechts am Eck, um sie größer oder kleiner zu machen. Ein zweites Mal auf den Knopf („Fertig“) beendet das Anordnen, „Zurücksetzen“ stellt die Standardanordnung her. Reihenfolge, Größen, Notizen und Einstellungen werden im Browser und im HA-Benutzerprofil gespeichert, in dem Layout mit dem Namen aus `layout_name`.
+
 ## Felder der `pm`-Zeile (Nummer = Position ab 0)
 
 Sicher (bestätigt):
