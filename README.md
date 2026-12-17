@@ -12,7 +12,7 @@ Der Kessel wird **nur gelesen**, nicht gesteuert.
 - Nichts an den Klemmen X5 und am Stecker X6 anfassen. Das beige Kabel in X6 nicht entfernen.
 - Die Schnittstelle ist **RS232** (±9 bis 12 V). Direkt an einen ESP32 darf sie nicht, immer über einen MAX3232-Pegelwandler.
 - Keine 5 V aus dem Kessel abgreifen (weder RJ45 noch X5 noch X6). 5 V kommen von einem eigenen USB-Netzteil.
-- Nichts auf RJ45-Pin 5 senden. Das Befehlsformat zum Steuern ist unbekannt.
+- Nichts auf RJ45-Pin 5 senden und Pin 5 nicht anschließen. Das Befehlsformat zum Steuern ist unbekannt.
 - Kesselparameter nicht verstellen. Keine Störung absichtlich auslösen.
 - Arbeiten an der Kesselelektronik nur mit Elektrofachkenntnis. Du handelst auf eigene Verantwortung.
 
@@ -23,7 +23,17 @@ Der Kessel wird **nur gelesen**, nicht gesteuert.
 - RJ45-auf-DB9-Adapter oder ein selbst gebautes Kabel zur freien RJ45-Buchse
 - eigenes 5-V-USB-Netzteil
 
-Verdrahtung ESP32: **GPIO16 = RX, GPIO17 = TX** (UART 19200 Baud, 8N1). Die Pinbelegung der RJ45-Buchse bitte nach der Hargassner-Unterlage zur RJ45-Belegung prüfen und den Kesselausgang (TX) mit RX des MAX3232 verbinden. Pin 5 bleibt unbelegt.
+Verdrahtung (nur Empfang):
+
+| Kessel (RJ45) | Aderfarbe | DB9-Loch | weiter |
+|---|---|---|---|
+| Pin 6 (RX) | gelb | 2 | MAX3232, RS232-Eingang, dann RXD an **GPIO16** des ESP32 |
+| Pin 8 (GND) | weiß | 5 | GND des MAX3232 und des ESP32 |
+| Pin 5 (TX) | nicht angeschlossen | - | nichts senden |
+
+Der MAX3232 bekommt 3,3 V vom ESP32. Der ESP32 hat ein eigenes 5-V-USB-Netzteil. In der YAML stehen `rx_pin: GPIO16` und `tx_pin: GPIO17`. GPIO17 bleibt unbeschaltet, weil nur gelesen wird. UART: 19200 Baud, 8N1.
+
+![Verdrahtung](docs/verdrahtung.svg)
 
 ## Was der Kessel sendet
 
@@ -149,6 +159,8 @@ Die übrigen Digitalwörter (086, 091 bis 094) sind konstant.
 
 Ablauf einer Entaschung (rund 11 Minuten 41 Sekunden): 12 (10 min) → 13 (Rost auf/zu, zweimal) → 15 → 16 → 17 → 13 → Rost-Check 3 → 4 → 9.
 
+![Ablauf der Entaschung](docs/entaschung.svg)
+
 Die Entaschung wird nur am Ende eines Leistungsbrands geprüft (wenn der Kessel sonst in die Gluterhaltung ginge). Sie startet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 180 min beträgt (Parameter Q1, etwa 90 % sicher).
 
 ## Meldungen (`z`-Zeilen)
@@ -168,4 +180,4 @@ Im Handbetrieb läuft jede Funktion nur, solange „+“ oder „−“ gehalten
 
 ## Hinweis
 
-Inoffizielles Privatprojekt, nicht mit Hargassner verbunden. Keine Gewähr. Hargassner ist eine Marke der Hargassner GesmbH.
+Lizenz: MIT (siehe `LICENSE`). Inoffizielles Privatprojekt, nicht mit Hargassner verbunden. Keine Gewähr. Hargassner ist eine Marke der Hargassner GesmbH.
