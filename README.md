@@ -93,7 +93,7 @@ Weitere Optionen: `verlauf_min`, `band_std`, `qualitaet_gut`, `qualitaet_mittel`
 
 Die Karte sucht die Entitäten über den Anzeigenamen (zum Beispiel „Hargassner Kesseltemperatur“). Wer Entitäten umbenennt, muss die Namen in der Karte (`BEKANNT`) anpassen.
 
-Funktionen: Filter (Alle, Unbekannte, Geändert, Bekannte), Suche, Verlaufslinien, Anordnen und Größe ändern per Ziehen, Ist/Soll-Felder, Statuseffekte, Verbrennungsbewertung, Tagesübersicht, Notizen, Vergleich mit Momentaufnahme.
+Funktionen: Filter (Alle, Geändert, seit 24 h unverändert), Ausblenden nach Typ und Bekanntheit über die Legende, Sortieren, Suche, Verlaufslinien, Anordnen und Größe ändern per Ziehen, Ist/Soll-Felder, Statuseffekte, Verbrennungsbewertung, Tagesübersicht, Notizen, Vergleich mit Momentaufnahme.
 
 ## So sieht die Karte aus und so bedienst du sie
 
@@ -140,12 +140,15 @@ Ganz unten in den Codetabellen steht eine Umrechnung zwischen Hex und Dezimal (T
 ![Störung](docs/karte-stoerung.png)
 
 **Werkzeuge und Filter**
-- **Alle, Unbekannte, Geändert, Bekannte:** Filtert die Felder. „Geändert“ zeigt Felder, die sich in den letzten 60 Sekunden verändert haben.
+- **Kopfzeile:** Die Werkzeuge sind kleine Symbole rechts in der Titelzeile (Tagesübersicht, Vergleich, Notizen, Codetabellen, Werte kopieren, Anordnen). Der Name steht beim Darüberfahren. Der Knopf „Filter“ klappt eine Zeile mit Alle, Geändert, 24 h, Suche und Sortieren auf und zu. Ein oranger Punkt am Knopf zeigt, dass ein Filter aktiv ist.
+- **Alle, Geändert:** „Alle“ zeigt alle Felder und setzt Suche, 24-Stunden-Filter und die Schalter der Legende zurück. „Geändert“ zeigt Felder, die sich in den letzten 60 Sekunden verändert haben.
+- **Legende TYP und BEKANNTHEIT:** TYP zeigt die Art des Feldes (Messwert, Digitalwort, Zähler, Heizkurve, unbekannt, konstant) am Etikett jeder Kachel. BEKANNTHEIT zeigt als kleinen Punkt unten rechts am Etikett, wie sicher das Feld geklärt ist: grünes Häkchen geklärt, oranges Fragezeichen vermutet oder teilweise geklärt, rotes Kreuz nicht geklärt. Jeder Eintrag der Legende lässt sich anklicken, um die Felder auszublenden.
+- **Sortieren:** Standard (eigene Reihenfolge), nach Art, nach Bekanntheit oder nach Art und dann Bekanntheit. Beim Anordnen wird auf Standard zurückgeschaltet.
 - **Suchen:** Findet nach Nummer, Name oder Beschreibung. Im Bild die Suche nach „saug“:
 
 ![Suche](docs/karte-suche.png)
 
-- **Unbekannte:** Zeigt nur Felder, die noch nicht sicher zugeordnet sind. Das ist die Arbeitsansicht zum Entschlüsseln.
+- **Unbekannte Felder:** In der Legende BEKANNTHEIT „geklärt“ ausblenden, dann bleiben nur die offenen Felder übrig. Das ist die Arbeitsansicht zum Entschlüsseln.
 
 ![Unbekannte Felder](docs/karte-unbekannte.png)
 - **Seit 24 h unverändert ausblenden:** Blendet alle Felder aus, die sich einen Tag lang nicht bewegt haben (konstante Platzhalter).

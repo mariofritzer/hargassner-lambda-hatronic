@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v16
+/* Hargassner Felder Karte v17
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -243,30 +243,50 @@ const LUECKE = 8;
 const CSS = `
 :host{display:block}
 ha-card{padding:16px}
-h2{margin:0 0 12px;font-size:18px;font-weight:500;color:var(--primary-text-color)}
+.hd{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 10px}
+h2{margin:0 auto 0 0;font-size:18px;font-weight:500;color:var(--primary-text-color)}
+.hd .tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+button.ib{height:28px;min-width:28px;padding:0 6px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:12.5px;--mdc-icon-size:18px}
+button.ib.fb{padding:0 9px 0 6px;position:relative}
+.hd .vsep{width:1px;height:18px;background:var(--divider-color);margin:0 3px}
+.fpd{position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:#FF9800;display:none}
+.fb.aktiv .fpd{display:block}
 .top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
 .tb{border-radius:8px;padding:8px 10px;background:rgba(128,128,128,.14);color:var(--primary-text-color);cursor:pointer}
 .tb small{display:block;font-size:11px;color:var(--secondary-text-color)}
 .tb b{font-size:14px;font-weight:500}
 .tb.stoer{background:rgba(244,67,54,.3);animation:so 1.4s ease-in-out infinite}
 @keyframes so{0%,100%{outline:2px solid rgba(244,67,54,.9)}50%{outline:2px solid rgba(244,67,54,.2)}}
-.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--secondary-text-color);margin:0 0 10px;align-items:center}
-.leg>span{display:inline-flex;align-items:center;gap:4px}
-.tg{display:inline-flex;align-items:center;justify-content:center;width:22px;height:16px;border-radius:4px;background:rgba(128,128,128,.22);color:var(--secondary-text-color);--mdc-icon-size:13px}
+.leg{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--secondary-text-color);margin:0 0 8px}
+.leg .lz{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:start}
+.leg .lk{font-size:10px;font-weight:700;letter-spacing:.05em;padding-top:4px;color:var(--secondary-text-color)}
+.leg .li{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.leg .li>span{display:inline-flex;align-items:center;gap:5px}
+.leg .hn{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:2px}
+.leg .hn>span{display:inline-flex;align-items:center;gap:4px}
+.sd{position:absolute;right:-5px;bottom:-5px;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--card-background-color,#fff);font-style:normal;font-weight:700;font-size:7px;line-height:7px;color:#fff;display:flex;align-items:center;justify-content:center}
+.sd.ok{background:#2e9e43}.sd.q{background:#f08a00}.sd.x{background:#d32f2f}
+.sd.ok::before{content:"✓"}.sd.q::before{content:"?"}.sd.x::before{content:"✕"}
+.sd.gr{position:static;width:15px;height:15px;font-size:10px;line-height:10px;border-width:0;flex:none}
+.tg{position:relative;display:inline-flex;align-items:center;justify-content:center;width:22px;height:16px;border-radius:4px;background:rgba(128,128,128,.22);color:var(--secondary-text-color);--mdc-icon-size:13px}
 .ldot{width:8px;height:8px;border-radius:50%;background:#FF9800;display:inline-block}
 .sec{font-size:12px;font-weight:500;margin:12px 0 6px;color:var(--primary-text-color)}
-.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
-.sc .sn{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.2}
-.sc .sn b{font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis}
-.sc .sn small{font-size:10px;color:var(--secondary-text-color)}
-.sc{height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;background:rgba(128,128,128,.14);font-size:12px;color:var(--primary-text-color);opacity:.55;white-space:nowrap;overflow:hidden;cursor:pointer}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:4px}
+.sc .sb{font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sc .zz{margin-left:auto;font-size:10.5px;color:var(--secondary-text-color)}
+.sc{position:relative;height:26px;display:flex;align-items:center;gap:7px;padding:0 9px;border-radius:7px;background:rgba(128,128,128,.14);font-size:12px;color:var(--primary-text-color);opacity:.55;white-space:nowrap;overflow:hidden;cursor:pointer}
 .sc i{flex:none;width:8px;height:8px;border-radius:50%;background:rgba(128,128,128,.6)}
 .sc.an{opacity:1;background:rgba(76,175,80,.22)}
 .sc.an i{background:#4CAF50;animation:pl 2s ease-in-out infinite}
 .sc.stoer.an{background:rgba(244,67,54,.3);outline:2px solid rgba(244,67,54,.8)}
 .sc.stoer.an i{background:#F44336}
 @keyframes pl{0%,100%{opacity:1}50%{opacity:.35}}
-.bar0{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
+.bar0{display:none;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px}
+.bar0.offen{display:flex}
+.bar0 button,.bar0 input,.bar0 select{height:28px;font-size:12.5px;border-radius:8px}
+.bar0 button{padding:0 9px;display:inline-flex;align-items:center;gap:4px;--mdc-icon-size:16px}
+select{font:inherit;font-size:12.5px;height:28px;box-sizing:border-box;padding:0 6px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color)}
+.bar0 .vsep{width:1px;height:18px;background:var(--divider-color);margin:0 3px}
 .bar0 .sp1{flex:1}
 button{font:inherit;font-size:13px;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);cursor:pointer}
 button.on{background:rgba(3,169,244,.22);border-color:var(--primary-color)}
@@ -361,9 +381,6 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .q-nb .qb{filter:grayscale(1);opacity:.3}
 .qm{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--card-background-color,#fff);border:2.5px solid var(--primary-text-color);box-sizing:border-box}
 .q-nb .qm{display:none}
-.bar1{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
-.bar1 .l{font-size:12px;color:var(--secondary-text-color)}
-.bar1 .sp1{flex:1}
 .vgp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(3,169,244,.1);font-size:12px;color:var(--primary-text-color)}
 .vgp label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .vgp input{width:auto;height:auto}
@@ -399,6 +416,7 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .cdlg td.n{white-space:nowrap;font-weight:600;width:1%}
 .cdlg tr.akt td{background:var(--primary-color);color:var(--text-primary-color,#fff)}
 .cdlg tr.akt td.n::after{content:" ◄ jetzt"}
+.cdlg .cw{font-size:14px;font-weight:700;color:var(--primary-text-color);margin:2px 0 6px}
 .cdlg .cn{font-size:11.5px;color:var(--secondary-text-color);margin:2px 0 4px}
 .lg{cursor:pointer;padding:2px 6px;border-radius:6px;user-select:none}
 .lg:hover{background:rgba(128,128,128,.14)}
@@ -427,6 +445,22 @@ function tagFuer(i) {
   if (i >= 52 && i <= 59) return "k";
   if ([22, 23, 24, 51, 62].indexOf(i) >= 0) return "u";
   return "c";
+}
+
+// Bekanntheit eines Feldes: "ok" = geklärt, "q" = vermutet oder teilweise geklärt, "x" = nicht geklärt.
+// Konstante Platzhalter haben keine Stufe. Sobald ein Feld geklärt ist, hier umstellen.
+const SICHER_HEX = { 87: "ok", 88: "q", 89: "ok", 90: "q" };
+const SICHER_NAME = { ok: "geklärt", q: "vermutet oder teilweise geklärt", x: "nicht geklärt" };
+const SICHER_ZEICHEN = { ok: "✓", q: "?", x: "✕" };
+
+function stufeFuer(def) {
+  const t = def.tag;
+  if (t === "c") return null;
+  if (t === "u") return "x";
+  if (t === "k") return "q";
+  if (t === "z") return def.f === 82 ? "ok" : "q";
+  if (t === "h") return SICHER_HEX[def.f] || "x";
+  return "ok";
 }
 
 function bekannt(i) { return tagFuer(i) === "s" || i === 82 || (i >= 87 && i <= 89); }
@@ -534,6 +568,8 @@ class HargassnerFelderCard extends HTMLElement {
     } catch (e) { /* egal */ }
     this._notes = this._layout.notes || {};
     this._tagAus = this._layout.hide || {};
+    this._sichAus = this._layout.sichAus || {};
+    this._sort = this._layout.sort || "std";
     this._konstAus = !!this._layout.konst;
     this._set = Object.assign({ tag: true, vergleich: true, notizen: true }, this._layout.set || {});
     this._snap = null;
@@ -691,7 +727,7 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="grip"><ha-icon icon="mdi:drag-horizontal-variant"></ha-icon></div>' +
       '<div class="k"><span class="ix"></span><span class="nm"></span></div>' + mitte +
       '<div class="ft' + (def.typ === "status" ? " hi" : "") + '"><span class="fl2"><i class="ch"></i><b class="ag"></b></span>' +
-      '<span class="vgl"></span><span class="cb" title="Tabelle der Codes" style="display:none"><ha-icon icon="mdi:table-search"></ha-icon></span><span class="nb" title="Notiz"><ha-icon icon="mdi:pencil-outline"></ha-icon></span><span class="tg"><ha-icon></ha-icon></span></div>' +
+      '<span class="vgl"></span><span class="cb" title="Tabelle der Codes" style="display:none"><ha-icon icon="mdi:table-search"></ha-icon></span><span class="nb" title="Notiz"><ha-icon icon="mdi:pencil-outline"></ha-icon></span><span class="tg"><ha-icon></ha-icon><i class="sd"></i></span></div>' +
       '<div class="rz"><ha-icon icon="mdi:resize-bottom-right"></ha-icon></div><div class="gl"></div>';
     const q = (s) => el.querySelector(s);
     const r = {
@@ -708,6 +744,12 @@ class HargassnerFelderCard extends HTMLElement {
     r.tg.setAttribute("icon", TAG[def.tag].icon);
     r.tg.parentNode.title = TAG[def.tag].name;
     r.tg.parentNode.style.background = TAG[def.tag].bg;
+    r.stufe = stufeFuer(def);
+    const sdEl = r.tg.parentNode.querySelector(".sd");
+    if (r.stufe) {
+      sdEl.className = "sd " + r.stufe;
+      r.tg.parentNode.title = TAG[def.tag].name + " · " + SICHER_NAME[r.stufe];
+    } else sdEl.style.display = "none";
     el.dataset.u = bekannt(def.f != null ? def.f : -1) || def.typ !== "feld" ? "0" : "1";
     el.dataset.s = (def.idx + " " + def.name + " " + (def.f != null ? BESCHREIBUNG[def.f] || "" : "")).toLowerCase();
     r.base = el.dataset.s;
@@ -719,16 +761,31 @@ class HargassnerFelderCard extends HTMLElement {
     this._gebaut = false;
     this._chips = {};
     const c = this._config;
-    let legende = "";
+    let legende = '<div class="lz"><span class="lk">TYP</span><div class="li">';
     for (const k in TAG) {
       legende += '<span class="lg" data-tag="' + k + '" title="Klicken zum Ein- und Ausblenden"><span class="tg" style="background:' + TAG[k].bg + '"><ha-icon icon="' + TAG[k].icon + '"></ha-icon></span>' + esc(TAG[k].name) + "</span>";
     }
-    legende += '<span><i class="ldot"></i>neuer Wert, danach Sekunden seit der Änderung</span>';
-    legende += "<span>Ist/Soll-Felder: Strich in der Mitte = Soll, Balken nach links = darunter, nach rechts = darüber · Linie rechts = letzte " + c.verlauf_min + " min · Band = letzte " + c.band_std + " h</span>";
+    legende += '</div></div><div class="lz"><span class="lk">BEKANNTHEIT</span><div class="li">';
+    for (const k in SICHER_NAME) {
+      legende += '<span class="lg" data-sd="' + k + '" title="Klicken zum Ein- und Ausblenden"><i class="sd gr ' + k + '"></i>' + esc(SICHER_NAME[k]) + "</span>";
+    }
+    legende += '</div></div><div class="hn"><span><i class="ldot"></i>neuer Wert, danach Sekunden seit der Änderung</span>';
+    legende += "<span>Ist/Soll-Felder: Strich in der Mitte = Soll, Balken nach links = darunter, nach rechts = darüber · Linie rechts = letzte " + c.verlauf_min + " min · Band = letzte " + c.band_std + " h</span></div>";
 
     this._root.innerHTML =
       "<style>" + CSS + "</style><ha-card" + (c.beschreibung ? "" : ' class="keinebeschr"') + ">" +
-      "<h2>" + esc(c.title) + "</h2>" +
+      '<div class="hd"><h2>' + esc(c.title) + "</h2>" +
+      '<div class="tools">' +
+      '<button class="ib" data-w="tag" title="Tagesübersicht"><ha-icon icon="mdi:calendar-today"></ha-icon></button>' +
+      '<button class="ib" data-w="vergleich" title="Vergleich mit Momentaufnahme"><ha-icon icon="mdi:chart-bar"></ha-icon></button>' +
+      '<button class="ib" data-w="notizen" title="Notizen"><ha-icon icon="mdi:note-text-outline"></ha-icon></button>' +
+      '<button class="ib cts" title="Codetabellen: alle Codes mit Übersetzung"><ha-icon icon="mdi:table"></ha-icon></button>' +
+      '<button class="ib kop" title="Werte kopieren"><ha-icon icon="mdi:content-copy"></ha-icon></button>' +
+      '<button class="ib ed" title="Anordnen"><ha-icon icon="mdi:arrow-all"></ha-icon></button>' +
+      '<button class="ib rs" title="Anordnung zurücksetzen" style="display:none"><ha-icon icon="mdi:restore"></ha-icon></button>' +
+      '<span class="vsep"></span>' +
+      '<button class="ib fb" title="Filter, Suche und Sortieren"><ha-icon icon="mdi:filter-variant"></ha-icon>Filter<i class="fpd"></i></button>' +
+      "</div></div>" +
       '<div class="top">' +
       '<div class="tb" data-name="Hargassner Kesselzustand"><small>Zustand</small><b class="tz">–</b></div>' +
       '<div class="tb tbs" data-name="Hargassner Störlampe"><small>Störlampe</small><b class="ts">–</b></div>' +
@@ -744,17 +801,14 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="tb"><small>Entaschungen</small><b class="h-en">–</b></div>' +
       '<div class="tb"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div></div></div>' +
       '<div class="sec">Felder der pm-Zeile</div>' +
-      '<div class="bar1"><span class="l">Werkzeuge:</span>' +
-      '<button data-w="tag">Tagesübersicht</button><button data-w="vergleich">Vergleich</button><button data-w="notizen">Notizen</button><button class="cts" title="Alle Codes mit Übersetzung als Tabelle">Codetabellen</button>' +
-      '<span class="sp1"></span><button class="kop">Werte kopieren</button></div>' +
       '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
       '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
       '<div class="bar0">' +
-      '<button data-f="alle" class="on">Alle</button><button data-f="unb">Unbekannte</button>' +
-      '<button data-f="neu">Geändert</button><button data-f="bek">Bekannte</button>' +
-      '<button class="kst" title="Blendet alle Felder aus, deren Wert sich seit mindestens 24 Stunden nicht geändert hat">Seit 24 h unverändert ausblenden</button>' +
-      '<input type="text" class="suche" placeholder="Suchen"><span class="sp1"></span>' +
-      '<button class="rs" style="display:none">Zurücksetzen</button><button class="ed">Anordnen</button></div>' +
+      '<button data-f="alle" class="on" title="Alle Felder zeigen und alle Filter zurücksetzen">Alle</button>' +
+      '<button data-f="neu" title="Felder, die sich in den letzten 60 Sekunden geändert haben">Geändert</button>' +
+      '<button class="kst" title="Blendet alle Felder aus, deren Wert sich seit mindestens 24 Stunden nicht geändert hat"><ha-icon icon="mdi:clock-outline"></ha-icon>24 h</button>' +
+      '<span class="vsep"></span><input type="text" class="suche" placeholder="Suchen">' +
+      '<select class="sort" title="Sortieren"><option value="std">Sortieren: Standard</option><option value="art">nach Art</option><option value="bek">nach Bekanntheit</option><option value="artbek">nach Art, dann Bekanntheit</option></select></div>' +
       '<div class="info"></div><div class="g"></div></ha-card>' +
       '<div class="dlg"><div><b class="dt1"></b><textarea class="dta" rows="4"></textarea>' +
       '<div class="dbt"><button class="dok">Speichern</button><button class="dweg">Notiz löschen</button><button class="dnein">Schließen</button></div></div></div>' +
@@ -774,7 +828,7 @@ class HargassnerFelderCard extends HTMLElement {
     SCHALT.forEach((n) => {
       const d = document.createElement("div");
       d.className = "sc" + (n === "Störlampe" ? " stoer" : "");
-      d.innerHTML = '<i></i><span class="sn"><b>' + esc(SCHALT_ANZ[n] || n) + '</b><small class="zz">–</small></span><span class="ch"></span>';
+      d.innerHTML = '<i></i><b class="sb">' + esc(SCHALT_ANZ[n] || n) + '</b><small class="zz">–</small><span class="ch"></span>';
       d.dataset.name = "Hargassner " + n;
       swEl.appendChild(d);
       this._sw.push({ el: d, name: "Hargassner " + n, zz: d.querySelector(".zz"), ch: d.querySelector(".ch"), key: undefined, t: Date.now(), an: false, da: false });
@@ -788,20 +842,41 @@ class HargassnerFelderCard extends HTMLElement {
     });
     this._layoutAnwenden();
 
+    const kb = r.querySelector(".kst");
     r.querySelectorAll("[data-f]").forEach((b) => {
       b.addEventListener("click", () => {
         this._filter = b.dataset.f;
         r.querySelectorAll("[data-f]").forEach((x) => x.classList.toggle("on", x === b));
+        if (b.dataset.f === "alle") {
+          // "Alle" setzt auch Suche, 24-Stunden-Filter und die Schalter der Legende zurück
+          this._suche = "";
+          r.querySelector(".suche").value = "";
+          this._konstAus = false;
+          kb.classList.remove("on");
+          this._tagAus = {};
+          this._sichAus = {};
+          r.querySelectorAll(".lg").forEach((x) => x.classList.remove("aus"));
+          this._layoutSpeichern();
+        }
         this._filtern();
       });
     });
-    const kb = r.querySelector(".kst");
     kb.classList.toggle("on", !!this._konstAus);
     kb.addEventListener("click", () => {
       this._konstAus = !this._konstAus;
       kb.classList.toggle("on", this._konstAus);
       this._filtern();
       this._layoutSpeichern();
+    });
+    r.querySelector(".fb").addEventListener("click", (ev) => {
+      const off = r.querySelector(".bar0").classList.toggle("offen");
+      ev.currentTarget.classList.toggle("on", off);
+    });
+    r.querySelector(".sort").addEventListener("change", (ev) => {
+      this._sort = ev.target.value;
+      this._sortieren();
+      this._layoutSpeichern();
+      this._filtern();
     });
     r.querySelector(".suche").addEventListener("input", (ev) => {
       this._suche = ev.target.value.toLowerCase();
@@ -810,8 +885,18 @@ class HargassnerFelderCard extends HTMLElement {
     r.querySelector(".ed").addEventListener("click", (ev) => {
       this._edit = !this._edit;
       this._grid.classList.toggle("edit", this._edit);
-      ev.target.textContent = this._edit ? "Fertig" : "Anordnen";
+      const eb = ev.currentTarget;
+      eb.classList.toggle("on", this._edit);
+      eb.title = this._edit ? "Fertig" : "Anordnen";
+      eb.querySelector("ha-icon").setAttribute("icon", this._edit ? "mdi:check" : "mdi:arrow-all");
       r.querySelector(".rs").style.display = this._edit ? "" : "none";
+      if (this._edit && this._sort !== "std") {
+        this._sort = "std";
+        r.querySelector(".sort").value = "std";
+        this._sortieren();
+        this._layoutSpeichern();
+        this._filtern();
+      }
     });
     r.querySelector(".rs").addEventListener("click", () => this._layoutZuruecksetzen());
     r.addEventListener("click", (ev) => this._klick(ev));
@@ -864,10 +949,13 @@ class HargassnerFelderCard extends HTMLElement {
     const L = this._layout || {};
     this._notes = L.notes || {};
     this._tagAus = L.hide || {};
+    this._sichAus = L.sichAus || {};
+    this._sort = L.sort || "std";
     this._konstAus = !!L.konst;
     if (this._root) { const kb = this._root.querySelector(".kst"); if (kb) kb.classList.toggle("on", this._konstAus); }
     this._set = Object.assign({ tag: true, vergleich: true, notizen: true }, L.set || {});
-    this._root.querySelectorAll(".lg").forEach((x) => x.classList.toggle("aus", !!this._tagAus[x.dataset.tag]));
+    this._root.querySelectorAll(".lg").forEach((x) => x.classList.toggle("aus", x.dataset.sd ? !!this._sichAus[x.dataset.sd] : !!this._tagAus[x.dataset.tag]));
+    { const se = this._root.querySelector(".sort"); if (se) se.value = this._sort; }
     for (const cid in this._chips) {
       const cr = this._chips[cid];
       cr.el.dataset.s = cr.base + " " + String(this._notes[cid] || "").toLowerCase();
@@ -883,6 +971,28 @@ class HargassnerFelderCard extends HTMLElement {
       this._sz[def.id] = s && s.length === 2 ? [s[0], s[1]] : [def.w, def.h];
     });
     this._spaltenAnpassen(true);
+    this._sortieren();
+  }
+
+  _sortieren() {
+    if (!this._grid) return;
+    const kinder = Array.from(this._grid.children);
+    if (!this._sort || this._sort === "std") { kinder.forEach((k) => { k.style.order = ""; }); return; }
+    const tagRang = {};
+    Object.keys(TAG).forEach((k, i) => { tagRang[k] = i; });
+    const sRang = { ok: 0, q: 1, x: 2 };
+    const schl = (k) => {
+      const r = this._chips[k.dataset.id];
+      const t = tagRang[r.def.tag];
+      const b = r.stufe ? sRang[r.stufe] : 3;
+      return this._sort === "art" ? [t] : this._sort === "bek" ? [b] : [t, b];
+    };
+    const arr = kinder.map((k, i) => ({ k, i, s: schl(k) }));
+    arr.sort((a, b) => {
+      for (let j = 0; j < a.s.length; j++) if (a.s[j] !== b.s[j]) return a.s[j] - b.s[j];
+      return a.i - b.i;
+    });
+    arr.forEach((x, n) => { x.k.style.order = String(n); });
   }
 
   _spalten() {
@@ -920,7 +1030,7 @@ class HargassnerFelderCard extends HTMLElement {
       const s = this._sz[def.id];
       if (s[0] !== def.w || s[1] !== def.h) size[def.id] = s;
     });
-    this._layout = { order, size, notes: this._notes, set: this._set, hide: this._tagAus, konst: this._konstAus };
+    this._layout = { order, size, notes: this._notes, set: this._set, hide: this._tagAus, sichAus: this._sichAus, sort: this._sort, konst: this._konstAus };
     try { localStorage.setItem(SPEICHER + "_" + this._config.layout_name, JSON.stringify(this._layout)); } catch (e) { /* egal */ }
     clearTimeout(this._lt);
     this._lt = setTimeout(() => {
@@ -1035,11 +1145,15 @@ class HargassnerFelderCard extends HTMLElement {
       if (this._suche && el.dataset.s.indexOf(this._suche) < 0) ok = false;
       if (this._snap && this._nurGeaendert && !el.classList.contains("vgd")) ok = false;
       if (this._tagAus[r.def.tag]) ok = false;
+      if (r.stufe && this._sichAus[r.stufe]) ok = false;
       if (ok && this._konstAus && this._konst24(r.def)) { ok = false; nk++; }
       el.classList.toggle("weg", !ok);
       if (ok) n++;
     });
-    const aus = Object.keys(this._tagAus).filter((k) => this._tagAus[k]).map((k) => TAG[k].name);
+    const aus = Object.keys(this._tagAus).filter((k) => this._tagAus[k]).map((k) => TAG[k].name)
+      .concat(Object.keys(this._sichAus).filter((k) => this._sichAus[k]).map((k) => SICHER_NAME[k]));
+    const fb = this._root.querySelector(".fb");
+    if (fb) fb.classList.toggle("aktiv", this._filter !== "alle" || !!this._suche || !!this._konstAus || aus.length > 0 || (this._sort && this._sort !== "std"));
     this._infoEl.textContent = n + " von " + alle.length + " Feldern" +
       (this._filter === "neu" ? " (Wert in den letzten 60 Sekunden geändert)" : "") +
       (aus.length ? " · ausgeblendet: " + aus.join(", ") : "") +
@@ -1489,15 +1603,17 @@ class HargassnerFelderCard extends HTMLElement {
     });
     r.querySelectorAll(".lg").forEach((x) => {
       x.addEventListener("click", () => {
-        const k = x.dataset.tag;
-        if (this._tagAus[k]) delete this._tagAus[k];
-        else this._tagAus[k] = true;
-        x.classList.toggle("aus", !!this._tagAus[k]);
+        const sd = x.dataset.sd;
+        const k = sd || x.dataset.tag;
+        const m = sd ? this._sichAus : this._tagAus;
+        if (m[k]) delete m[k];
+        else m[k] = true;
+        x.classList.toggle("aus", !!m[k]);
         this._filtern();
         this._layoutSpeichern();
       });
     });
-    r.querySelector(".kop").addEventListener("click", (ev) => this._kopieren(ev.target));
+    r.querySelector(".kop").addEventListener("click", (ev) => this._kopieren(ev.currentTarget));
     r.querySelector(".snap").addEventListener("click", () => this._snapSetzen());
     r.querySelector(".snapx").addEventListener("click", () => this._snapLoeschen());
     r.querySelector(".nurg").addEventListener("change", (ev) => {
@@ -1589,8 +1705,9 @@ class HargassnerFelderCard extends HTMLElement {
 
   _codesHtml() {
     const h = [];
-    const tab = (id, titel, kopf, zeilen, note) => {
+    const tab = (id, titel, kopf, zeilen, note, aktuell) => {
       h.push('<h3 data-sec="' + id + '">' + esc(titel) + "</h3>");
+      if (aktuell) h.push('<div class="cw">Aktueller Wert: ' + esc(aktuell) + "</div>");
       if (note) h.push('<div class="cn">' + esc(note) + "</div>");
       h.push("<table><tr>" + kopf.map((k) => "<th>" + esc(k) + "</th>").join("") + "</tr>");
       zeilen.forEach((z) => {
@@ -1605,12 +1722,14 @@ class HargassnerFelderCard extends HTMLElement {
       const lang = STATUS_LANG[c] || "unbekannt";
       sz.push({ n: String(c), akt: code === c, t: [STATUS_KURZ[c], STATUS_DAUER[c] ? STATUS_DAUER[c][1] : "nie gesehen", lang] });
     }
-    tab("0", "Kesselstatus (Feld 0)", ["Code", "Kurz", "Dauer", "Bedeutung"], sz, "Der aktuelle Code ist farbig markiert. Code 7, 8 und 14 wurden noch nie gesehen.");
+    tab("0", "Kesselstatus (Feld 0)", ["Code", "Kurz", "Dauer", "Bedeutung"], sz, "Der aktuelle Code ist farbig markiert. Code 7, 8 und 14 wurden noch nie gesehen.",
+      code == null ? "" : code + " = " + (STATUS_KURZ[code] || "unbekannt"));
     const wt = (f, titel) => {
       const n = this._fnum(f);
       const z = [];
       for (const k in WERTTEXT[f]) z.push({ n: k, akt: n != null && Math.round(n) === Number(k), t: [WERTTEXT[f][k]] });
-      tab(String(f), titel, ["Wert", "Bedeutung"], z, "");
+      const rn = n == null ? null : Math.round(n);
+      tab(String(f), titel, ["Wert", "Bedeutung"], z, "", rn == null ? "" : rn + " = " + (WERTTEXT[f][rn] || "unbekannt"));
     };
     wt(63, "Betriebszustand Heizkreis 1 (Feld 63)");
     wt(64, "Betriebszustand Heizkreis 2 (Feld 64)");
@@ -1629,10 +1748,10 @@ class HargassnerFelderCard extends HTMLElement {
       let ro = "";
       if (wert != null) {
         const teile = z.filter((x) => x.akt && x.n !== "0x00").map((x) => x.n);
-        ro = " Aktueller Wert: " + wert + " (0x" + wert.toString(16).toUpperCase() + ")" + (teile.length ? " = " + teile.join(" + ") : "") + ".";
+        ro = wert + " (0x" + wert.toString(16).toUpperCase() + ")" + (teile.length ? " = " + teile.join(" + ") : "");
       }
       tab(String(f), "Digitalwort " + pad(f) + " (Feld " + f + ")", ["Bit", "Funktion"], z,
-        "Jedes Bit ist ein Ausgang oder Eingang. Mehrere Bits können gleichzeitig gesetzt sein." + ro + (f === 90 ? " Nicht alle Bits sind sicher gedeutet." : ""));
+        "Jedes Bit ist ein Ausgang oder Eingang. Mehrere Bits können gleichzeitig gesetzt sein." + (f === 90 ? " Nicht alle Bits sind sicher gedeutet." : ""), ro);
     });
     return h.join("");
   }
@@ -1725,8 +1844,10 @@ class HargassnerFelderCard extends HTMLElement {
       } catch (e2) { ok = false; }
     }
     if (ok) {
-      btn.textContent = "Kopiert (" + ANZAHL + " Felder)";
-      setTimeout(() => { btn.textContent = "Werte kopieren"; }, 2500);
+      const ic = btn.querySelector("ha-icon");
+      if (ic) ic.setAttribute("icon", "mdi:check");
+      btn.title = "Kopiert (" + ANZAHL + " Felder)";
+      setTimeout(() => { if (ic) ic.setAttribute("icon", "mdi:content-copy"); btn.title = "Werte kopieren"; }, 2500);
     } else {
       // Fallback: Text zum manuellen Kopieren anzeigen
       const r = this._root;
@@ -1859,9 +1980,9 @@ class HargassnerFelderCard extends HTMLElement {
         else if (sek < 3600) seit = Math.floor(sek / 60) + " min";
         else if (sek < 86400) seit = Math.floor(sek / 3600) + " h " + Math.floor((sek % 3600) / 60) + " min";
         else seit = Math.floor(sek / 86400) === 1 ? "1 Tag" : Math.floor(sek / 86400) + " Tagen";
-        t = (s.an ? "ein" : "aus") + " seit " + seit;
+        t = (s.an ? "ein " : "aus ") + seit;
       }
-      if (s.zz.textContent !== t) s.zz.textContent = t;
+      if (s.zz.textContent !== t) { s.zz.textContent = t; s.el.title = t.replace(/^(ein|aus) /, "$1 seit "); }
     });
     this._ticks = (this._ticks || 0) + 1;
     if (this._ticks % 5 === 0) this._tagBerechnen();
