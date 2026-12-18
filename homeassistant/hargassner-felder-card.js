@@ -84,7 +84,7 @@ const BESCHREIBUNG = {
   19: "Strom Putzmotor: 1,5 bis 1,9 A für etwa 19 s während der Reinigung (bestätigt)",
   20: "Sollwert Saugzuggebläse in % (bestätigt: das ist die Zeile „Luft“ auf der Display-Startseite; 100 % entsprechen etwa 2550 U/min)",
   21: "Sollwert Restsauerstoff (bestätigt: auf der Display-Startseite die Zahl hinter dem Schrägstrich, auf ganze Zahlen gerundet; ohne Lambda-Regelung zeigt das Display dort 0, obwohl dieses Feld dann etwa 8,5 liefert)",
-  22: "Soll-Drehzahl des Saugzuggebläses in Einheiten zu 30 U/min (geklärt): Feld 20 minus 15, wegen Parameter T4 „Korrektur Lüfter Leistung“ = −15 %. Beispiel: 85 × 30 = 2550 U/min bei 100 %",
+  22: "Soll-Drehzahl des Saugzuggebläses in U/min (geklärt). Der Rohwert aus HA ist in Einheiten zu 30 U/min und wird hier mit 30 multipliziert (HA-Wert 25 = 750 U/min). Rohwert = Feld 20 minus 15, wegen Parameter T4 „Korrektur Lüfter Leistung“ = −15 %. Bei 100 % sind es 85 × 30 = 2550 U/min",
   23: "Wert „F“ in der Display-Startseite (bestätigt, z. B. „F40“). Vermutlich ein Faktor in %: Förderung ≈ Feld 24 × Feld 23 / 100 (passt im Leistungsbrand auf 1 bis 2 Prozentpunkte). 38 bis 43, im Stillstand 40, keine Platinentemperatur (Wärmebildkamera, 18.12.)",
   24: "Luft × K (geklärt, 18.12.): Feld 24 = Feld 20 × K / 100, wobei „K“ der Wert auf der Display-Startseite ist (z. B. 50 × 0,92 = 46, Display K92). „K“ hat kein eigenes Feld und lässt sich als Feld 24 ÷ Feld 20 × 100 berechnen. Nur im Leistungsbrand; in der Zündung gilt es nicht",
   50: "Gebläse-Istwert in % (Vermutung, aus Feld 51 abgeleitet). Korrektur: NICHT die Zeile „Luft“ im Display, die zeigt Feld 20",
@@ -122,7 +122,7 @@ BESCHREIBUNG[84] = "immer 0, Platzhalter";
 const EINHEIT = {
   1: "%", 2: "°C", 3: "°C", 4: "°C", 5: "°C", 6: "°C", 7: "°C", 8: "°C", 9: "°C",
   10: "°C", 11: "°C", 12: "%", 13: "°C", 14: "°C", 15: "°C", 16: "mA", 17: "A",
-  18: "A", 19: "A", 20: "%", 21: "%", 22: "×30 U/min", 24: "%", 50: "%", 95: "%", 51: "U/min", 82: "min", 83: "kg",
+  18: "A", 19: "A", 20: "%", 21: "%", 22: "U/min", 24: "%", 50: "%", 95: "%", 51: "U/min", 82: "min", 83: "kg",
 };
 
 // Skala für den Hintergrundbalken: [min, max, Farbe w=warm, p=Prozent, b=blau]
@@ -205,6 +205,9 @@ const SYMBOL = {
 };
 
 // Felder mit veränderlichem Wert, aber unbekannter Einheit: bekommen einen kleinen Hinweis unter der Zahl
+// Anzeigefaktor: der Rohwert aus HA wird für die Anzeige, Verlaufslinien und die Tabelle mit diesem Faktor multipliziert
+const ANZEIGEFAKTOR = { 22: 30 };
+
 const EINHEIT_UNBEKANNT = [23, 62];
 
 // Umrechnungstabelle Hex und Dezimal (statisch, steht ganz unten in den Codetabellen)
@@ -674,7 +677,7 @@ class HargassnerFelderCard extends HTMLElement {
     if (WERTTEXT[f] && WERTTEXT[f][Math.round(n)] != null) return WERTTEXT[f][Math.round(n)];
     if (f === 60) return "Sonde " + Math.round(n);
     const u = this._einheit(f, st);
-    return this._zahl(n) + (u ? " " + u : "");
+    return this._zahl(n * (ANZEIGEFAKTOR[f] || 1)) + (u ? " " + u : "");
   }
 
   _beschr(f, st) {
@@ -1260,7 +1263,9 @@ class HargassnerFelderCard extends HTMLElement {
     }
     const first = out.find((v) => v !== null);
     if (first === undefined) return null;
-    return out.map((v) => (v === null ? first : v));
+    let fk = 1;
+    for (const ff in ANZEIGEFAKTOR) if (this._fe(Number(ff)) === eid) fk = ANZEIGEFAKTOR[ff];
+    return out.map((v) => (v === null ? first : v) * fk);
   }
 
   _bandSegs(eid, std) {
@@ -1830,6 +1835,7 @@ class HargassnerFelderCard extends HTMLElement {
       const st = this._fst(i);
       const roh = st ? st.state : "–";
       let w = roh;
+      if (ANZEIGEFAKTOR[i] && st && !isNaN(Number(roh))) w = this._zahl(Number(roh) * ANZEIGEFAKTOR[i]);
       if (HEX.indexOf(i) >= 0 && st && !isNaN(Number(roh))) w = roh + " (0x" + Math.round(Number(roh)).toString(16).toUpperCase() + ")";
       z.push(pad(i) + " | " + eintrag(i)[0] + " | " + w + " | " + this._einheit(i, st) + " | " + (this._notes[String(i)] || ""));
     }
