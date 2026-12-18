@@ -404,7 +404,17 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .g.notiz .c>.ft .nb{display:inline-flex}
 .d.nt{font-style:italic;color:var(--primary-text-color)}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99}
-.dlg>div{background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:12px;padding:16px;width:min(440px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.dlg>div{box-sizing:border-box;max-height:92vh;overflow-x:hidden;overflow-y:auto;background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:12px;padding:16px;width:min(440px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.eg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.eg label{display:block;min-width:0;font-size:12px;color:var(--secondary-text-color)}
+.eg input{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:3px;font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color)}
+.ep{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ec{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}
+.ec input{flex:none;width:18px;height:18px;margin:0}
+.ei{min-height:16px;margin:6px 0 4px;font-size:12px;color:var(--secondary-text-color);overflow-wrap:anywhere}
+.ei.err{color:var(--error-color,#db4437)}
+.ebar{height:6px;border-radius:3px;background:rgba(128,128,128,.2);overflow:hidden}
+.ebar i{display:block;height:100%;width:0;background:var(--primary-color)}
 .dlg b{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
 .dlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);resize:vertical}
 .dbt{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
@@ -793,6 +803,7 @@ class HargassnerFelderCard extends HTMLElement {
       '<button class="ib" data-w="notizen" title="Notizen"><ha-icon icon="mdi:note-text-outline"></ha-icon></button>' +
       '<button class="ib cts" title="Codetabellen: alle Codes mit Übersetzung"><ha-icon icon="mdi:table"></ha-icon></button>' +
       '<button class="ib kop" title="Werte kopieren"><ha-icon icon="mdi:content-copy"></ha-icon></button>' +
+      '<button class="ib exp" title="Daten exportieren (CSV)"><ha-icon icon="mdi:download"></ha-icon></button>' +
       '<button class="ib ed" title="Anordnen"><ha-icon icon="mdi:arrow-all"></ha-icon></button>' +
       '<button class="ib rs" title="Anordnung zurücksetzen" style="display:none"><ha-icon icon="mdi:restore"></ha-icon></button>' +
       '<span class="vsep"></span>' +
@@ -824,7 +835,13 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="info"></div><div class="g"></div></ha-card>' +
       '<div class="dlg"><div><b class="dt1"></b><textarea class="dta" rows="4"></textarea>' +
       '<div class="dbt"><button class="dok">Speichern</button><button class="dweg">Notiz löschen</button><button class="dnein">Schließen</button></div></div></div>' +
-      '<div class="dlg cdlg"><div><div class="cbody"></div>' + UMRECHNUNG_HTML + '<div class="dbt"><button class="cnein">Schließen</button></div></div></div>';
+      '<div class="dlg cdlg"><div><div class="cbody"></div>' + UMRECHNUNG_HTML + '<div class="dbt"><button class="cnein">Schließen</button></div></div></div>' +
+      '<div class="dlg edlg"><div><b>Daten exportieren</b>' +
+      '<div class="eg"><label>Von<input type="datetime-local" class="evon"></label><label>Bis<input type="datetime-local" class="ebis"></label></div>' +
+      '<div class="ep"><button data-m="60">1 Stunde</button><button data-m="360">6 Stunden</button><button data-m="1440">24 Stunden</button><button data-m="10080">7 Tage</button></div>' +
+      '<label class="ec"><input type="checkbox" class="enur"><span>nur Felder, die sich im Zeitraum ändern</span></label>' +
+      '<div class="ei"></div><div class="ebar"><i></i></div>' +
+      '<div class="dbt"><button class="eok">Exportieren</button><button class="enein">Schließen</button></div></div></div>';
 
     const r = this._root;
     this._grid = r.querySelector(".g");
@@ -1206,6 +1223,122 @@ class HargassnerFelderCard extends HTMLElement {
       while (arr.length > 1 && arr[1][0] < grenze) arr.shift();
       if (arr.length > 3000) arr.shift();
     });
+  }
+
+  /* ---------- Export ---------- */
+
+  _exportZeit(d) {
+    const z = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes());
+  }
+
+  _exportIds() {
+    const ids = [];
+    const st = (this._hass && this._hass.states) || {};
+    for (const eid in st) {
+      if (!(eid.startsWith("sensor.") || eid.startsWith("binary_sensor."))) continue;
+      const fn = String((st[eid].attributes && st[eid].attributes.friendly_name) || "").toLowerCase();
+      if (fn.indexOf("hargassner") >= 0) ids.push(eid);
+    }
+    return ids;
+  }
+
+  _exportMeldung(text, fehler) {
+    const e = this._root.querySelector(".ei");
+    e.textContent = text;
+    e.classList.toggle("err", !!fehler);
+  }
+
+  _exportOeffnen() {
+    const r = this._root;
+    const jetzt = new Date();
+    r.querySelector(".ebis").value = this._exportZeit(jetzt);
+    r.querySelector(".evon").value = this._exportZeit(new Date(jetzt.getTime() - 6 * 3600000));
+    r.querySelector(".ebar i").style.width = "0";
+    r.querySelector(".eok").textContent = "Exportieren";
+    this._exportMeldung("Alle Hargassner-Entitäten (" + this._exportIds().length + "). Wie weit zurück es Daten gibt, bestimmt die Aufbewahrungsdauer in Home Assistant.", false);
+    r.querySelector(".edlg").style.display = "flex";
+  }
+
+  async _exportStart() {
+    const r = this._root;
+    const von = new Date(r.querySelector(".evon").value);
+    const bis = new Date(r.querySelector(".ebis").value);
+    if (isNaN(von) || isNaN(bis) || von >= bis) { this._exportMeldung("Bitte Von und Bis eintragen, Von muss vor Bis liegen.", true); return; }
+    const ids = this._exportIds();
+    if (!ids.length) { this._exportMeldung("Keine Hargassner-Entitäten gefunden.", true); return; }
+    const nur = r.querySelector(".enur").checked;
+    const balken = r.querySelector(".ebar i");
+    const okBtn = r.querySelector(".eok");
+    this._expLaeuft = true;
+    this._expAbbruch = false;
+    okBtn.textContent = "Abbrechen";
+    balken.style.width = "0";
+    const TEIL = 6 * 3600000;
+    const teile = [];
+    for (let t = von.getTime(); t < bis.getTime(); t += TEIL) teile.push([t, Math.min(t + TEIL, bis.getTime())]);
+    const gruppen = [];
+    for (let i = 0; i < ids.length; i += 40) gruppen.push(ids.slice(i, i + 40));
+    const gesamt = teile.length * gruppen.length;
+    let nr = 0;
+    const zeilen = [];
+    const gesehen = new Set();
+    let fehler = null;
+    try {
+      for (let ti = 0; ti < teile.length && !this._expAbbruch; ti++) {
+        for (let gi = 0; gi < gruppen.length && !this._expAbbruch; gi++) {
+          const pfad = "history/period/" + new Date(teile[ti][0]).toISOString() + "?filter_entity_id=" + gruppen[gi].join(",") +
+            "&end_time=" + new Date(teile[ti][1]).toISOString() + "&minimal_response&no_attributes" + (ti > 0 ? "&skip_initial_state" : "");
+          let res;
+          try { res = await this._hass.callApi("GET", pfad); }
+          catch (e1) { res = await this._hass.callApi("GET", pfad); }
+          (res || []).forEach((liste) => {
+            if (!liste || !liste.length) return;
+            const eid = liste[0].entity_id;
+            if (!eid) return;
+            liste.forEach((x) => {
+              const t = Date.parse(x.last_changed || x.last_updated);
+              const ts = isNaN(t) ? String(x.last_changed || "") : new Date(t).toISOString();
+              const key = eid + "|" + ts + "|" + x.state;
+              if (gesehen.has(key)) return;
+              gesehen.add(key);
+              zeilen.push([eid, String(x.state), ts]);
+            });
+          });
+          nr++;
+          balken.style.width = Math.round((nr / gesamt) * 100) + "%";
+          this._exportMeldung("Teil " + nr + " von " + gesamt + " · " + zeilen.length.toLocaleString("de-AT") + " Zeilen", false);
+        }
+      }
+    } catch (e) {
+      fehler = e;
+    }
+    this._expLaeuft = false;
+    okBtn.textContent = "Exportieren";
+    if (fehler) { this._exportMeldung("Abruf fehlgeschlagen: " + (fehler.message || fehler) + ". Kleineren Zeitraum versuchen.", true); return; }
+    if (this._expAbbruch) { this._exportMeldung("Abgebrochen, nichts heruntergeladen.", false); return; }
+    let aus = zeilen;
+    if (nur) {
+      const werte = {};
+      zeilen.forEach((z) => { (werte[z[0]] = werte[z[0]] || new Set()).add(z[1]); });
+      aus = zeilen.filter((z) => werte[z[0]].size > 1);
+    }
+    if (!aus.length) { this._exportMeldung("Im Zeitraum gibt es keine Daten.", true); return; }
+    aus.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+    const q = (t) => (/[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t);
+    const text = "\uFEFFentity_id,state,last_changed\n" + aus.map((z) => q(z[0]) + "," + q(z[1]) + "," + z[2]).join("\n") + "\n";
+    const stempel = (d) => this._exportZeit(d).replace(/[-:]/g, "").replace("T", "-");
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "hargassner_" + stempel(von) + "_bis_" + stempel(bis) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const anzE = new Set(aus.map((z) => z[0])).size;
+    this._exportMeldung("Fertig: " + aus.length.toLocaleString("de-AT") + " Zeilen aus " + anzE + " Entitäten als Datei heruntergeladen.", false);
   }
 
   async _ladeVerlauf() {
@@ -1633,6 +1766,15 @@ class HargassnerFelderCard extends HTMLElement {
       });
     });
     r.querySelector(".kop").addEventListener("click", (ev) => this._kopieren(ev.currentTarget));
+    r.querySelector(".exp").addEventListener("click", () => this._exportOeffnen());
+    r.querySelector(".eok").addEventListener("click", () => { if (this._expLaeuft) this._expAbbruch = true; else this._exportStart(); });
+    r.querySelector(".enein").addEventListener("click", () => { this._expAbbruch = true; r.querySelector(".edlg").style.display = "none"; });
+    r.querySelectorAll(".ep button").forEach((b) => b.addEventListener("click", () => {
+      const bis = new Date(r.querySelector(".ebis").value);
+      const ende = isNaN(bis) ? new Date() : bis;
+      r.querySelector(".ebis").value = this._exportZeit(ende);
+      r.querySelector(".evon").value = this._exportZeit(new Date(ende.getTime() - Number(b.dataset.m) * 60000));
+    }));
     r.querySelector(".snap").addEventListener("click", () => this._snapSetzen());
     r.querySelector(".snapx").addEventListener("click", () => this._snapLoeschen());
     r.querySelector(".nurg").addEventListener("change", (ev) => {
