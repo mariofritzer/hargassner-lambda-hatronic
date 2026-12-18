@@ -29,6 +29,19 @@ globals:
   - id: last_tm
     type: uint32_t
     initial_value: '0'
+  # Pellets heute: Zählerstand (Feld 83) um Mitternacht, bleibt über Neustarts erhalten
+  - id: pel_basis
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: pel_tag
+    type: int
+    restore_value: true
+    initial_value: '-1'
+
+time:
+  - platform: homeassistant
+    id: ha_zeit
 
 uart:
   id: hg_uart
@@ -175,6 +188,18 @@ interval:
                     id(f079), id(f080), id(f081), id(f082), id(f083), id(f084), id(f085)
                   };
                   for (int k = 0; k < 35; k++) g2[k]->publish_state(num(51 + k));
+
+                  // Pellets heute (Schätzung): Feld 83 minus Feld 83 um Mitternacht
+                  auto zt = id(ha_zeit).now();
+                  float pz = num(83);
+                  if (zt.is_valid() && !std::isnan(pz)) {
+                    int tag = zt.year * 1000 + zt.day_of_year;
+                    if (id(pel_tag) != tag || pz < id(pel_basis)) {
+                      id(pel_basis) = pz;
+                      id(pel_tag) = tag;
+                    }
+                    id(s_pellets_heute).publish_state(pz - id(pel_basis));
+                  }
                 }
                 if (t.size() > 91) {
                   // Digitalwörter (Hex): Feld 87 bis 89
@@ -325,6 +350,17 @@ sensor:
   - platform: wifi_signal
     name: "Hargassner WLAN"
     update_interval: 10s
+
+  - platform: template
+    id: s_pellets_heute
+    name: "Hargassner Pellets heute (Schätzung)"
+    unit_of_measurement: "kg"
+    icon: mdi:grain
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
 
   - platform: template
     id: s_status
