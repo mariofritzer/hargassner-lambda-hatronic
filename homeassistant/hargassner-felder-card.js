@@ -47,6 +47,7 @@ const BEKANNT = {
   22: ["Soll-Drehzahl Saugzug", "Hargassner UNBEKANNT Feld 022"],
   24: ["Luft × K", "Hargassner UNBEKANNT Feld 024"],
   50: ["Gebläse-Istwert", "Hargassner Luft"],
+  95: ["Korrekturfaktor K", "Hargassner Korrekturfaktor K"],
   51: ["Ist-Drehzahl Saugzug", "Hargassner UNBEKANNT Feld 051"],
   60: ["Saugsonde", "Hargassner Saugsonde"],
   61: ["Umschalteinheit Position", "Hargassner Umschalteinheit Positionswert"],
@@ -89,6 +90,7 @@ const BESCHREIBUNG = {
   50: "Gebläse-Istwert in % (Vermutung, aus Feld 51 abgeleitet). Korrektur: NICHT die Zeile „Luft“ im Display, die zeigt Feld 20",
   51: "Ist-Drehzahl des Saugzuggebläses in U/min (geklärt: bleibt nach dem Ausschalten 7 min 10 s stehen = Parameter K9 Gebläse-Nachlaufzeit 7 min)",
   62: "wechselt unregelmäßig 7/8, unbekannt",
+  95: "Korrekturfaktor „K“ der Display-Startseite (geklärt): K = Feld 24 ÷ Feld 20 × 100, vom ESP32 berechnet, kein Feld der pm-Zeile. Nur im Leistungsbrand ein Wert, sonst „–“. Förderung = Luft × F × K. Was K regelt, ist offen (vermutlich Reglerausgang, Bereich 10 bis 100 laut Parametern T7 und T8)",
   85: "Saugzug-Sollwert der Regelung: gleich dem Saugzug im Leistungsbrand (bestätigt), sonst 0",
   82: "Laufzeit der Einschubschnecke in Minuten: +1 je 60 s Laufzeit (bestätigt)",
   83: "Pelletverbrauch gesamt in kg, rechnerisch (nicht gewogen): Laufzeit der Einschubschnecke × Parameter R9 (9,2 kg/h). Bestätigt über 149 min und 23 kg: 6,5 min je kg, erwartet 60 ÷ 9,2 = 6,52 min. Stimmt nur so genau wie R9 eingestellt ist",
@@ -120,7 +122,7 @@ BESCHREIBUNG[84] = "immer 0, Platzhalter";
 const EINHEIT = {
   1: "%", 2: "°C", 3: "°C", 4: "°C", 5: "°C", 6: "°C", 7: "°C", 8: "°C", 9: "°C",
   10: "°C", 11: "°C", 12: "%", 13: "°C", 14: "°C", 15: "°C", 16: "mA", 17: "A",
-  18: "A", 19: "A", 20: "%", 21: "%", 22: "×30 U/min", 24: "%", 50: "%", 51: "U/min", 82: "min", 83: "kg",
+  18: "A", 19: "A", 20: "%", 21: "%", 22: "×30 U/min", 24: "%", 50: "%", 95: "%", 51: "U/min", 82: "min", 83: "kg",
 };
 
 // Skala für den Hintergrundbalken: [min, max, Farbe w=warm, p=Prozent, b=blau]
@@ -129,7 +131,7 @@ const SKALA = {
   6: [0, 90, "w"], 7: [0, 90, "w"], 8: [0, 90, "w"], 9: [0, 90, "w"],
   13: [0, 95, "w"], 12: [0, 100, "p"], 20: [0, 100, "p"], 50: [0, 100, "p"],
   10: [0, 90, "w"], 11: [0, 90, "w"], 14: [0, 30, "w"], 15: [0, 30, "w"],
-  1: [0, 21, "b"], 21: [0, 21, "b"],
+  1: [0, 21, "b"], 21: [0, 21, "b"], 95: [0, 100, "p"],
 };
 
 const STATUS_KURZ = {
@@ -238,7 +240,7 @@ const KOMBI = [
 
 const HIDE = [1, 2, 6, 7, 8, 9, 13, 21];
 const HEX = [86, 87, 88, 89, 90, 91, 92, 93, 94];
-const ANZAHL = 95;
+const ANZAHL = 96; // Felder 0 bis 94 der pm-Zeile plus Nr. 95 = berechnete Entität „Korrekturfaktor K“
 const SPEICHER = "hargassner_felder_card";
 const ZEILE = 102;
 const LUECKE = 8;
@@ -445,6 +447,7 @@ function eintrag(i) {
 function tagFuer(i) {
   if (HEX.indexOf(i) >= 0) return "h";
   if ((BEKANNT[i] && i < 22) || i === 22 || i === 51) return "s";
+  if (i === 95) return "s";
   if (i === 82 || i === 83) return "z";
   if ([60, 61, 63, 64, 76, 77, 85].indexOf(i) >= 0) return "s";
   if (i >= 52 && i <= 59) return "k";
