@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v11
+/* Hargassner Felder Karte v12
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -144,6 +144,20 @@ const STATUS_LANG = {
   11: "Entaschung einleiten (wird am Ende eines Leistungsbrands gestartet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 300 min beträgt; bei dieser Anlage gemessen, Parameter Q1, der Standardwert wäre 180 min. Jede dritte Entaschung wird von einer Reinigung gefolgt)", 12: "Entaschung / Ausbrand (10:00 min, Parameter Q3)", 13: "Entaschung / Rostbewegung (ca. 28 bis 36 s)",
   14: "unbekannt", 15: "Reinigung Start (Rost auf und offen halten, ca. 9 s)", 16: "Reinigung (Putzmotor läuft, ca. 19 s)", 17: "Reinigung Ende (Rost zu, ca. 3 s)",
 };
+
+// Typische Dauer je Status in Sekunden (gemessen aus 36 Stunden Verlauf) und Text für die Tabelle.
+// Nur Schritte mit fester Dauer bekommen einen Countdown (soll >= 8 s).
+const STATUS_DAUER = {
+  0: [0, "kurz"], 1: [420, "etwa 7 min"], 2: [45, "36 bis 53 s"], 3: [3, "3 bis 4 s"], 4: [0, "unter 1 s"], 5: [0, "unter 1 s"],
+  6: [104, "91 bis 116 s"], 9: [0, "verschieden"], 10: [0, "9 bis 23 min"], 11: [0, "unter 1 s"], 12: [600, "10:00 min"],
+  13: [34, "28 bis 36 s"], 15: [9, "9 s"], 16: [20, "20 s"], 17: [2, "1 bis 3 s"],
+};
+
+function dauerText(sek) {
+  sek = Math.max(0, Math.round(sek));
+  if (sek < 120) return sek + " s";
+  return Math.floor(sek / 60) + " min " + String(sek % 60).padStart(2, "0") + " s";
+}
 
 const BITS = {
   87: [[1, "Mischer Heizkreis 1 zu"], [2, "Mischer Heizkreis 1 auf"], [4, "Mischer Heizkreis 2 zu"], [8, "Mischer Heizkreis 2 auf"],
@@ -1316,12 +1330,27 @@ class HargassnerFelderCard extends HTMLElement {
     this._wechsel(r, r.vi.textContent + "|" + (soll == null ? "" : this._zahl(soll)), sIst || sSoll);
   }
 
+  _statusZeile(r, code) {
+    let z = "";
+    if (code != null) {
+      const d = STATUS_DAUER[code];
+      let rest = "";
+      if (d && d[0] >= 8) {
+        const sek = (Date.now() - r.t) / 1000;
+        const noch = d[0] - sek;
+        rest = noch > 0 ? "noch ca. " + dauerText(noch) : sek < d[0] * 1.25 ? "gleich fertig" : "länger als üblich (+" + dauerText(-noch) + ")";
+        rest += " · ";
+      }
+      z = rest + "Code " + code + ": " + (STATUS_LANG[code] || "unbekannt");
+    }
+    if (r.d.textContent !== z) r.d.textContent = z;
+  }
+
   _upStatus(r, def) {
     const st = this._fst(0);
     const code = this._fnum(0);
     const txt = code == null ? "–" : STATUS_KURZ[code] || "Code " + code;
     r.vtx.textContent = txt;
-    r.d.textContent = code == null ? "" : "Code " + code + ": " + (STATUS_LANG[code] || "unbekannt");
     const kl = code == null ? "" : statusKlasse(code);
     if (kl !== r.klasse) {
       ["lb", "glut", "zu", "zu0", "rg", "aus"].forEach((k) => r.el.classList.remove(k));
@@ -1333,6 +1362,7 @@ class HargassnerFelderCard extends HTMLElement {
     this._fxSetzen(r, kl, fx);
     r.el.dataset.eid = this._fe(0) || "";
     this._wechsel(r, txt, st);
+    this._statusZeile(r, code);
   }
 
   _upQuali(r) {
@@ -1499,9 +1529,9 @@ class HargassnerFelderCard extends HTMLElement {
     for (let c = 0; c <= 17; c++) {
       if (STATUS_KURZ[c] == null) continue;
       const lang = STATUS_LANG[c] || "unbekannt";
-      sz.push({ n: String(c), akt: code === c, t: [STATUS_KURZ[c], lang] });
+      sz.push({ n: String(c), akt: code === c, t: [STATUS_KURZ[c], STATUS_DAUER[c] ? STATUS_DAUER[c][1] : "nie gesehen", lang] });
     }
-    tab("0", "Kesselstatus (Feld 0)", ["Code", "Kurz", "Bedeutung"], sz, "Der aktuelle Code ist farbig markiert. Code 7, 8 und 14 wurden noch nie gesehen.");
+    tab("0", "Kesselstatus (Feld 0)", ["Code", "Kurz", "Dauer", "Bedeutung"], sz, "Der aktuelle Code ist farbig markiert. Code 7, 8 und 14 wurden noch nie gesehen.");
     const wt = (f, titel) => {
       const n = this._fnum(f);
       const z = [];
@@ -1515,11 +1545,11 @@ class HargassnerFelderCard extends HTMLElement {
     [87, 88, 89, 90].forEach((f) => {
       const n = this._fnum(f);
       const wert = n == null ? null : Math.round(n);
-      const z = BITS[f].map((b) => ({
+      const z = [{ n: "0x00", akt: wert === 0, t: ["nichts aktiv"] }].concat(BITS[f].map((b) => ({
         n: "0x" + b[0].toString(16).toUpperCase().padStart(2, "0"),
         akt: wert != null && (wert & b[0]) !== 0,
         t: [b[1]],
-      }));
+      })));
       const rest = wert == null ? 0 : wert & ~BITS[f].reduce((x, b) => x | b[0], 0);
       if (rest) z.push({ n: "0x" + rest.toString(16).toUpperCase().padStart(2, "0"), akt: true, t: ["unbekannte Bits"] });
       const ro = wert == null ? "" : " Aktueller Wert: " + wert + " (0x" + wert.toString(16).toUpperCase() + ").";
@@ -1739,6 +1769,8 @@ class HargassnerFelderCard extends HTMLElement {
       const t = a < 2 ? "" : a > 120 ? ">120s" : Math.floor(a) - 1 + "s";
       if (r.ag.textContent !== t) r.ag.textContent = t;
     }
+    const sr = this._chips["0"];
+    if (sr) this._statusZeile(sr, this._fnum(0));
     this._sw.forEach((s) => {
       let t;
       if (!s.da) t = "nicht verfügbar";

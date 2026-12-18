@@ -113,6 +113,7 @@ Die Bilder zeigen die Karte mit Beispielwerten (Leistungsbrand), nicht mit echte
 - Jede Kachel zeigt Nummer in der `pm`-Zeile, Name, aktuellen Wert, eine kurze Beschreibung und rechts neben dem Wert eine Verlaufslinie der letzten 60 Minuten.
 - Ein oranger Punkt blinkt kurz, wenn sich der Wert geändert hat. Daneben steht, wie viele Sekunden das her ist.
 - **Kesselstatus** (Feld 0) hat ein Band mit den letzten 6 Stunden (grün = Leistungsbrand, orange = Gluterhaltung oder Start, blau = Entaschung und Reinigung) und passende Hintergrundeffekte, zum Beispiel Flammen im Leistungsbrand.
+- **Countdown im Kesselstatus:** Bei Schritten mit fester Dauer (Nachfüllen, Saugen, Zündüberwachung, Entaschung Ausbrand, Rostbewegung, Reinigung) steht vor dem Code „noch ca. 40 s“. Läuft der Schritt länger, steht „gleich fertig“ und später „länger als üblich“. Die Dauern sind aus 36 Stunden Verlauf gemessen. Leistungsbrand und Gluterhaltung haben keinen Countdown, ihre Dauer hängt vom Wärmebedarf ab.
 - **Codetabellen:** Kacheln mit Codes (Kesselstatus, Betriebszustand, Raumfühler-Schalterstellung, Digitalwörter) haben unten ein Tabellensymbol. Ein Klick darauf oder auf „Codetabellen“ in der Werkzeugleiste öffnet eine Tabelle mit allen Codes und ihrer Übersetzung. Der aktuelle Wert ist markiert und aktualisiert sich live.
 
 ![Codetabelle](docs/karte-codetabelle.png)
