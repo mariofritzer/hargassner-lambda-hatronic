@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v13
+/* Hargassner Felder Karte v14
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -187,10 +187,16 @@ const WERTTEXT = {
   77: { 0: "Uhr", 1: "Mond", 2: "Sonne" },
 };
 
-// Symbole statt Text für Schalterstellungen (Feld 76/77); der Text steht beim Darüberfahren
+// Symbole statt Text für Schalterstellungen (Feld 76/77); der Text steht in der Beschreibung und beim Darüberfahren.
+// Eigene Linien-Symbole, alle gleich gezeichnet: 24er-Raster, Linienstärke 2, runde Enden, keine Füllung.
+const SYMBOL_SVG = {
+  uhr: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+  mond: '<path d="M12 3a6 6 0 0 0 9 9a9 9 0 1 1 -9 -9z"/>',
+  sonne: '<circle cx="12" cy="12" r="4"/><path d="M3 12h1M12 3v1M20 12h1M12 20v1M5.6 5.6l.7.7M18.4 5.6l-.7.7M17.7 17.7l.7.7M6.3 17.7l-.7.7"/>',
+};
 const SYMBOL = {
-  76: { 0: "mdi:clock-outline", 1: "mdi:weather-night", 2: "mdi:white-balance-sunny" },
-  77: { 0: "mdi:clock-outline", 1: "mdi:weather-night", 2: "mdi:white-balance-sunny" },
+  76: { 0: "uhr", 1: "mond", 2: "sonne" },
+  77: { 0: "uhr", 1: "mond", 2: "sonne" },
 };
 
 // Felder mit veränderlichem Wert, aber unbekannter Einheit: bekommen einen kleinen Hinweis unter der Zahl
@@ -354,6 +360,7 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .c>.ft .cb{display:inline-flex;align-items:center;--mdc-icon-size:15px;color:var(--secondary-text-color);cursor:pointer;margin-right:4px}
 .c>.ft .cb:hover{color:var(--primary-color)}
 .cdlg>div{width:min(680px,94vw);max-height:86vh;overflow:auto}
+.c .v .sy{display:block}
 .c .v .eu{display:block;font-size:7px;font-weight:400;line-height:1;margin-top:-1px;color:var(--secondary-text-color);letter-spacing:.2px;white-space:nowrap}
 .cdlg h3{margin:14px 0 6px;font-size:14px;font-weight:600}
 .cdlg h3:first-of-type{margin-top:0}
@@ -1290,10 +1297,7 @@ class HargassnerFelderCard extends HTMLElement {
       r.vtx.dataset.t = txt;
       r.vtx.textContent = "";
       if (sym) {
-        const ic = document.createElement("ha-icon");
-        ic.setAttribute("icon", sym);
-        ic.style.cssText = "--mdc-icon-size:26px;display:inline-flex";
-        r.vtx.appendChild(ic);
+        r.vtx.innerHTML = '<svg class="sy" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="' + esc(txt) + '">' + SYMBOL_SVG[sym] + "</svg>";
         r.vtx.title = txt;
       } else {
         r.vtx.appendChild(document.createTextNode(txt));
