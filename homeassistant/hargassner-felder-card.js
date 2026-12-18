@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v20
+/* Hargassner Felder Karte v21
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -44,7 +44,9 @@ const BEKANNT = {
   19: ["Strom Putzmotor", "Hargassner Strom Putzmotor"],
   20: ["Saugzug", "Hargassner Saugzug"],
   21: ["Abgas-O2 Soll", "Hargassner Abgas-O2 Soll"],
-  50: ["Luft", "Hargassner Luft"],
+  22: ["Soll-Drehzahl Saugzug", "Hargassner UNBEKANNT Feld 022"],
+  50: ["Gebläse-Istwert", "Hargassner Luft"],
+  51: ["Ist-Drehzahl Saugzug", "Hargassner UNBEKANNT Feld 051"],
   60: ["Saugsonde", "Hargassner Saugsonde"],
   61: ["Umschalteinheit Position", "Hargassner Umschalteinheit Positionswert"],
   63: ["Betriebszustand Heizkreis 1", "Hargassner Betriebszustand Heizkreis 1"],
@@ -59,7 +61,7 @@ const BEKANNT = {
 };
 
 const BESCHREIBUNG = {
-  1: "Restsauerstoff im Abgas",
+  1: "Restsauerstoff im Abgas (bestätigt: in der Display-Startseite steht er als „CO2“, ist aber Sauerstoff; ein echter CO₂-Wert läge im Betrieb bei etwa 12 %)",
   2: "Kesseltemperatur",
   3: "Rauchgastemperatur",
   4: "Außentemperatur",
@@ -78,19 +80,19 @@ const BESCHREIBUNG = {
   17: "Strom Raumaustragung (bei dir ohne Funktion, immer 0, da keine Raumaustragungsschnecke vorhanden)",
   18: "Strom Rostmotor",
   19: "Strom Putzmotor: 1,5 bis 1,9 A für etwa 19 s während der Reinigung (bestätigt)",
-  20: "Drehzahl Saugzug",
-  21: "Sollwert Restsauerstoff",
-  22: "folgt dem Saugzug, meist 13 bis 15 darunter (Bedeutung unbekannt)",
-  23: "38 bis 43, steigt mit der Last, wechselt langsam, im Display „F40“?",
-  24: "ca. 2,4 × Förderung (Leistungswert?), bleibt beim Entaschen stehen",
-  50: "Luft laut Display",
-  51: "folgt dem Saugzug (259–1014): Drehzahl in U/min?",
+  20: "Sollwert Saugzuggebläse in % (bestätigt: das ist die Zeile „Luft“ auf der Display-Startseite; 100 % entsprechen etwa 2550 U/min)",
+  21: "Sollwert Restsauerstoff (bestätigt: auf der Display-Startseite die Zahl hinter dem Schrägstrich, im Stillstand 0)",
+  22: "Soll-Drehzahl des Saugzuggebläses in Einheiten zu 30 U/min (geklärt): Feld 20 minus 15, wegen Parameter T4 „Korrektur Lüfter Leistung“ = −15 %. Beispiel: 85 × 30 = 2550 U/min bei 100 %",
+  23: "Wert „F“ in der Display-Startseite (bestätigt, z. B. „F40“); Bedeutung unbekannt. 38 bis 43, im Stillstand 40, keine Platinentemperatur (Wärmebildkamera, 18.12.)",
+  24: "Leistungswert (Vermutung), ca. 2,4 × Förderung, bleibt beim Entaschen stehen. Verwandt mit „K“ in der Display-Startseite, aber nicht dasselbe (in der Zündung K 79, Feld 24 = 22)",
+  50: "Gebläse-Istwert in % (Vermutung, aus Feld 51 abgeleitet). Korrektur: NICHT die Zeile „Luft“ im Display, die zeigt Feld 20",
+  51: "Ist-Drehzahl des Saugzuggebläses in U/min (geklärt: bleibt nach dem Ausschalten 7 min 10 s stehen = Parameter K9 Gebläse-Nachlaufzeit 7 min)",
   62: "wechselt unregelmäßig 7/8, unbekannt",
   85: "Saugzug-Sollwert der Regelung: gleich dem Saugzug im Leistungsbrand (bestätigt), sonst 0",
   82: "Laufzeit der Einschubschnecke in Minuten: +1 je 60 s Laufzeit (bestätigt)",
   83: "Pelletverbrauch gesamt in kg (Vermutung, ca. 80 % sicher, noch nicht geeicht): +1 kg je etwa 6,5 min Laufzeit der Einschubschnecke; Genauigkeit etwa ±10 bis 20 %",
   60: "Saugsonde: Position der automatischen Umschalteinheit (AUE), 1 bis 3; die Umschalteinheit wechselt etwa alle 10 Tage die Sonde (bestätigt)",
-  61: "Positionswert der automatischen Umschalteinheit (AUE): etwa 6 bis 7 bei Sonde 1, 71 bei Sonde 2, 130 bei Sonde 3",
+  61: "Positionswert der automatischen Umschalteinheit (AUE): etwa 6 bis 7 bei Sonde 1, 71 bei Sonde 2, 130 bei Sonde 3 (passt zu den Parametern R28a bis R28d: Sollpositionen 6,0 / 71,0 / 130,0 / 198,0)",
   63: "Betriebszustand Heizkreis 1: 0 = aus, 1 = Heizen, 2 = Absenken Rampe (Übergang), 3 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
   64: "Betriebszustand Heizkreis 2: 0 = aus, 1 = Heizen, 2 = Absenken Rampe (Übergang), 3 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
   76: "Schalterstellung am Raumfühler Heizkreis 1: 0 = Uhr, 1 = Mond, 2 = Sonne (bestätigt, Anzeige 18 bis 23 s nach dem Umschalten)",
@@ -117,7 +119,7 @@ BESCHREIBUNG[84] = "immer 0, Platzhalter";
 const EINHEIT = {
   1: "%", 2: "°C", 3: "°C", 4: "°C", 5: "°C", 6: "°C", 7: "°C", 8: "°C", 9: "°C",
   10: "°C", 11: "°C", 12: "%", 13: "°C", 14: "°C", 15: "°C", 16: "mA", 17: "A",
-  18: "A", 19: "A", 20: "%", 21: "%", 50: "%", 82: "min", 83: "kg",
+  18: "A", 19: "A", 20: "%", 21: "%", 22: "×30 U/min", 50: "%", 51: "U/min", 82: "min", 83: "kg",
 };
 
 // Skala für den Hintergrundbalken: [min, max, Farbe w=warm, p=Prozent, b=blau]
@@ -200,7 +202,7 @@ const SYMBOL = {
 };
 
 // Felder mit veränderlichem Wert, aber unbekannter Einheit: bekommen einen kleinen Hinweis unter der Zahl
-const EINHEIT_UNBEKANNT = [22, 23, 24, 51, 62];
+const EINHEIT_UNBEKANNT = [23, 24, 62];
 
 // Umrechnungstabelle Hex und Dezimal (statisch, steht ganz unten in den Codetabellen)
 const UMRECHNUNG_HTML = (() => {
@@ -441,11 +443,11 @@ function eintrag(i) {
 
 function tagFuer(i) {
   if (HEX.indexOf(i) >= 0) return "h";
-  if ((BEKANNT[i] && i < 22) || i === 50) return "s";
+  if ((BEKANNT[i] && i < 22) || i === 22 || i === 51) return "s";
   if (i === 82 || i === 83) return "z";
   if ([60, 61, 63, 64, 76, 77, 85].indexOf(i) >= 0) return "s";
   if (i >= 52 && i <= 59) return "k";
-  if ([22, 23, 24, 51, 62].indexOf(i) >= 0) return "u";
+  if ([23, 24, 50, 62].indexOf(i) >= 0) return "u";
   return "c";
 }
 
@@ -458,7 +460,7 @@ const SICHER_ZEICHEN = { ok: "✓", q: "?", x: "✕" };
 function stufeFuer(def) {
   const t = def.tag;
   if (t === "c") return "x";
-  if (t === "u") return "x";
+  if (t === "u") return (def.f === 24 || def.f === 50) ? "q" : "x";
   if (t === "k") return "q";
   if (t === "z") return def.f === 82 ? "ok" : "q";
   if (t === "h") return SICHER_HEX[def.f] || "x";
