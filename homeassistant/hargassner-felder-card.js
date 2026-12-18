@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v10
+/* Hargassner Felder Karte v11
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -152,7 +152,9 @@ const BITS = {
        [32, "Zündung Heizung"], [64, "Pellets-Sauger"], [128, "Lambdasonden-Heizung"]],
   89: [[1, "Putzen Freigabe"], [2, "Putzmotor ein"], [4, "Rostmotor ein"], [8, "Rostmotor rückwärts (Rost zu)"],
        [16, "Zündgebläse"], [32, "Einschubschnecke rückwärts"], [64, "Einschubschnecke ein"]],
-  90: [[1, "Sicherheitstemperaturbegrenzer"], [2, "Füllstandsmelder: leer"], [4, "Externe Anforderung"], [16, "Saugzuggebläse-Ausgang"]],
+  90: [[1, "Sicherheitstemperaturbegrenzer (immer gesetzt, vermutlich Kette in Ordnung)"], [2, "Füllstandsmelder: leer"], [4, "Externe Anforderung"],
+       [8, "unbekannt (gesetzt im Betrieb, aus bei Kessel aus)"], [16, "Saugzuggebläse-Ausgang"],
+       [64, "unbekannt (normal gesetzt, fällt in der Reinigung kurz weg, vermutlich Stellungsschalter der Putzeinrichtung)"], [128, "unbekannt (gesetzt im Betrieb, aus bei Kessel aus)"]],
 };
 
 const SCHALT = [
@@ -563,7 +565,7 @@ class HargassnerFelderCard extends HTMLElement {
     const n = Number(st.state);
     if (isNaN(n)) return st.state;
     if (f === 0) return STATUS_KURZ[n] || "Code " + n;
-    if (HEX.indexOf(f) >= 0) return "0x" + Math.round(n).toString(16).toUpperCase().padStart(2, "0");
+    if (HEX.indexOf(f) >= 0) return "0x" + Math.round(n).toString(16).toUpperCase().padStart(2, "0") + " (" + Math.round(n) + ")";
     if (WERTTEXT[f] && WERTTEXT[f][Math.round(n)] != null) return WERTTEXT[f][Math.round(n)];
     if (f === 60) return "Sonde " + Math.round(n);
     const u = this._einheit(f, st);
@@ -573,7 +575,10 @@ class HargassnerFelderCard extends HTMLElement {
   _beschr(f, st) {
     const n = st ? Number(st.state) : NaN;
     if (BITS[f] && !isNaN(n)) {
-      const akt = BITS[f].filter((b) => (Math.round(n) & b[0]) !== 0).map((b) => b[1]);
+      const wert = Math.round(n);
+      const akt = BITS[f].filter((b) => (wert & b[0]) !== 0).map((b) => b[1]);
+      const rest = wert & ~BITS[f].reduce((x, b) => x | b[0], 0);
+      if (rest) akt.push("unbekannte Bits 0x" + rest.toString(16).toUpperCase());
       const t = akt.length ? akt.join(", ") : "nichts aktiv";
       return f === 90 ? t + " (unverifiziert)" : t;
     }
@@ -1515,6 +1520,8 @@ class HargassnerFelderCard extends HTMLElement {
         akt: wert != null && (wert & b[0]) !== 0,
         t: [b[1]],
       }));
+      const rest = wert == null ? 0 : wert & ~BITS[f].reduce((x, b) => x | b[0], 0);
+      if (rest) z.push({ n: "0x" + rest.toString(16).toUpperCase().padStart(2, "0"), akt: true, t: ["unbekannte Bits"] });
       const ro = wert == null ? "" : " Aktueller Wert: " + wert + " (0x" + wert.toString(16).toUpperCase() + ").";
       tab(String(f), "Digitalwort " + pad(f) + " (Feld " + f + ")", ["Bit", "Funktion"], z,
         "Jedes Bit ist ein Ausgang oder Eingang. Mehrere Bits können gleichzeitig gesetzt sein." + ro + (f === 90 ? " Nicht alle Bits sind sicher gedeutet." : ""));

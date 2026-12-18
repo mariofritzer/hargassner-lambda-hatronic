@@ -213,8 +213,9 @@ Vermutet: Feld 83 ist der Pelletverbrauch gesamt in kg (etwa 80 % sicher, +1 je 
 | 089 | 0x20 / 0x40 | Einschubschnecke rückwärts / ein |
 | 090 | 0x02 | Füllstandsmelder (gesetzt = leer) |
 | 090 | 0x10 | Saugzuggebläse-Ausgang |
-| 090 | 0x01 / 0x04 | Sicherheitstemperaturbegrenzer / externe Anforderung (unverifiziert) |
+| 090 | 0x01 / 0x04 | Sicherheitstemperaturbegrenzer (immer gesetzt, vermutlich Kette in Ordnung) / externe Anforderung (unverifiziert) |
 | 090 | 0x40 | normal gesetzt, fällt in der Reinigung viermal kurz weg (vermutlich Stellungsschalter der Putzeinrichtung) |
+| 090 | 0x08 / 0x80 | unbekannt, im Betrieb gesetzt, aus bei Kessel aus (Status 0 im Handbetrieb) |
 
 Die übrigen Digitalwörter (086, 091 bis 094) sind konstant.
 
