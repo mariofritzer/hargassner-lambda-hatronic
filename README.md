@@ -260,7 +260,7 @@ Der Pelletsauger läuft zu festen Zeiten (laut Anlagenbetreiber etwa 7, 14 und 2
 
 ## Display-Startseite und Felder 20 bis 22, 50, 51 (Stand Karte v21)
 
-Zeile „CO2 x,x / y %F40 K79“: „CO2“ ist der Sauerstoff (Feld 1, falsch beschriftet), nach dem Schrägstrich steht der Sauerstoff-Sollwert (Feld 21), „F“ ist Feld 23, „K“ ist noch offen. „Luft“ ist Feld 20 (Sollwert Saugzug in %), „Förder“ ist Feld 12. Feld 22 = Feld 20 − 15 (Parameter T4), 1 Einheit = 30 U/min. Feld 51 ist die Ist-Drehzahl in U/min. Die gelesenen Parameter stehen in `docs/Parameterliste.md`.
+Zeile „CO2 x,x / y %F40 K79“: „CO2“ ist der Sauerstoff (Feld 1, falsch beschriftet), nach dem Schrägstrich steht der Sauerstoff-Sollwert (Feld 21), „F“ ist Feld 23, „K“ ist noch offen. „Luft“ ist Feld 20 (Sollwert Saugzug in %), „Förder“ ist Feld 12. Feld 22 = Feld 20 − 15 (Parameter T4), 1 Einheit = 30 U/min. Feld 51 ist die Ist-Drehzahl in U/min. Die gelesenen Parameter stehen in `docs/Parameterliste.md`, alle Erkenntnisse mit Beleg und Sicherheitsstufe in `docs/Erkenntnisse.md`.
 
 ## Meldungen (`z`-Zeilen)
 

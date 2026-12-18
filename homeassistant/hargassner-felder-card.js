@@ -84,7 +84,7 @@ const BESCHREIBUNG = {
   21: "Sollwert Restsauerstoff (bestätigt: auf der Display-Startseite die Zahl hinter dem Schrägstrich, auf ganze Zahlen gerundet; ohne Lambda-Regelung zeigt das Display dort 0, obwohl dieses Feld dann etwa 8,5 liefert)",
   22: "Soll-Drehzahl des Saugzuggebläses in Einheiten zu 30 U/min (geklärt): Feld 20 minus 15, wegen Parameter T4 „Korrektur Lüfter Leistung“ = −15 %. Beispiel: 85 × 30 = 2550 U/min bei 100 %",
   23: "Wert „F“ in der Display-Startseite (bestätigt, z. B. „F40“); Bedeutung unbekannt. 38 bis 43, im Stillstand 40, keine Platinentemperatur (Wärmebildkamera, 18.12.)",
-  24: "Leistungswert (Vermutung), ca. 2,4 × Förderung, bleibt beim Entaschen stehen. Verwandt mit „K“ in der Display-Startseite, aber nicht dasselbe (in der Zündung K 79, Feld 24 = 22)",
+  24: "Leistungswert (Vermutung), ca. 2,4 × Förderung, bleibt beim Entaschen stehen. Nicht „K“ aus der Display-Startseite (in der Zündung K 79, Feld 24 = 22; später K 92 bei Feld 24 = 46)",
   50: "Gebläse-Istwert in % (Vermutung, aus Feld 51 abgeleitet). Korrektur: NICHT die Zeile „Luft“ im Display, die zeigt Feld 20",
   51: "Ist-Drehzahl des Saugzuggebläses in U/min (geklärt: bleibt nach dem Ausschalten 7 min 10 s stehen = Parameter K9 Gebläse-Nachlaufzeit 7 min)",
   62: "wechselt unregelmäßig 7/8, unbekannt",
