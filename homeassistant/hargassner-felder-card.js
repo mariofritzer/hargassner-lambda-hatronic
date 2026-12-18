@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v18
+/* Hargassner Felder Karte v19
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -251,14 +251,16 @@ button.ib.fb{padding:0 9px 0 6px;position:relative}
 .hd .vsep{width:1px;height:18px;background:var(--divider-color);margin:0 3px}
 .fpd{position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:#FF9800;display:none}
 .fb.aktiv .fpd{display:block}
-.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:0 0 10px}
 .tb{border-radius:8px;padding:8px 10px;background:rgba(128,128,128,.14);color:var(--primary-text-color);cursor:pointer}
 .tb small{display:block;font-size:11px;color:var(--secondary-text-color)}
-.tb b{font-size:14px;font-weight:500}
+.tb{min-width:0;overflow:hidden}
+.tb b{display:block;font-size:14px;font-weight:500;overflow-wrap:anywhere}
 .tb.stoer{background:rgba(244,67,54,.3);animation:so 1.4s ease-in-out infinite}
 @keyframes so{0%,100%{outline:2px solid rgba(244,67,54,.9)}50%{outline:2px solid rgba(244,67,54,.2)}}
 .leg{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--secondary-text-color);margin:0 0 8px}
 .leg .lz{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:start}
+@media(max-width:520px){.leg .lz{grid-template-columns:minmax(0,1fr)}.leg .lk{padding-top:2px}}
 .leg .lk{font-size:10px;font-weight:700;letter-spacing:.05em;padding-top:4px;color:var(--secondary-text-color)}
 .leg .li{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
 .leg .li>span{display:inline-flex;align-items:center;gap:5px}
