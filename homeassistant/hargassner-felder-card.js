@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v12
+/* Hargassner Felder Karte v13
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -187,6 +187,15 @@ const WERTTEXT = {
   77: { 0: "Uhr", 1: "Mond", 2: "Sonne" },
 };
 
+// Symbole statt Text für Schalterstellungen (Feld 76/77); der Text steht beim Darüberfahren
+const SYMBOL = {
+  76: { 0: "mdi:clock-outline", 1: "mdi:weather-night", 2: "mdi:white-balance-sunny" },
+  77: { 0: "mdi:clock-outline", 1: "mdi:weather-night", 2: "mdi:white-balance-sunny" },
+};
+
+// Felder mit veränderlichem Wert, aber unbekannter Einheit: bekommen einen kleinen Hinweis unter der Zahl
+const EINHEIT_UNBEKANNT = [22, 23, 24, 51, 62];
+
 const KOMBI = [
   { ist: 2, soll: 13, name: "Kessel" },
   { ist: 1, soll: 21, name: "Abgas-O2" },
@@ -345,6 +354,7 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .c>.ft .cb{display:inline-flex;align-items:center;--mdc-icon-size:15px;color:var(--secondary-text-color);cursor:pointer;margin-right:4px}
 .c>.ft .cb:hover{color:var(--primary-color)}
 .cdlg>div{width:min(680px,94vw);max-height:86vh;overflow:auto}
+.c .v .eu{display:block;font-size:7px;font-weight:400;line-height:1;margin-top:-1px;color:var(--secondary-text-color);letter-spacing:.2px;white-space:nowrap}
 .cdlg h3{margin:14px 0 6px;font-size:14px;font-weight:600}
 .cdlg h3:first-of-type{margin-top:0}
 .cdlg table{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -1272,8 +1282,30 @@ class HargassnerFelderCard extends HTMLElement {
     const f = def.f;
     const st = this._fst(f);
     const txt = this._wertText(f, st);
-    if (r.vtx.textContent !== txt) r.vtx.textContent = txt;
-    const basis = this._beschr(f, st);
+    const sym = SYMBOL[f] && SYMBOL[f][Math.round(Number(st && st.state))];
+    const eu = !sym && EINHEIT_UNBEKANNT.indexOf(f) >= 0 && txt !== "–";
+    const vkey = (sym || "") + "|" + (eu ? "eu" : "") + "|" + txt;
+    if (r.vtx.dataset.k !== vkey) {
+      r.vtx.dataset.k = vkey;
+      r.vtx.dataset.t = txt;
+      r.vtx.textContent = "";
+      if (sym) {
+        const ic = document.createElement("ha-icon");
+        ic.setAttribute("icon", sym);
+        ic.style.cssText = "--mdc-icon-size:26px;display:inline-flex";
+        r.vtx.appendChild(ic);
+        r.vtx.title = txt;
+      } else {
+        r.vtx.appendChild(document.createTextNode(txt));
+        if (eu) {
+          const u = document.createElement("small");
+          u.className = "eu";
+          u.textContent = "Einheit unbekannt";
+          r.vtx.appendChild(u);
+        }
+      }
+    }
+    const basis = (sym ? txt + ": " : "") + this._beschr(f, st);
     const nt = this._set.notizen ? this._notes[def.id] : "";
     const b = nt ? "✎ " + nt : basis;
     if (r.d.textContent !== b) {
@@ -1465,7 +1497,7 @@ class HargassnerFelderCard extends HTMLElement {
 
   _anzeige(r) {
     if (r.def.typ === "kombi") return r.vi.textContent;
-    return r.vtx ? r.vtx.textContent : "";
+    return r.vtx ? r.vtx.dataset.t || r.vtx.textContent : "";
   }
 
   _snapSetzen() {
