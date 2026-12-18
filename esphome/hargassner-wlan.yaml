@@ -552,7 +552,7 @@ sensor:
 
   # ---- Neu benannte Felder (bestätigt) ----
   # 060 Saugsonde (Position der automatischen Umschalteinheit, 1 bis 3), 061 Positionswert der Umschalteinheit
-  # 063/064 Betriebszustand Heizkreis 1/2 (0 aus, 1 Heizen, 2 Absenken)
+  # 063/064 Betriebszustand Heizkreis 1/2 (0 aus, 1 Heizen, 2 Absenken Rampe, 3 Absenken)
   # 076/077 Raumfühler-Schalterstellung Heizkreis 1/2 (0 Uhr, 1 Mond, 2 Sonne)
   # 082 Laufzeit Einschubschnecke in Minuten, 085 Saugzug-Sollwert
   # Feld 083 (vermutlich Pelletverbrauch in kg) bleibt bis zur Eichung unbenannt.

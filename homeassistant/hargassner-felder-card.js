@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v8
+/* Hargassner Felder Karte v9
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -91,8 +91,8 @@ const BESCHREIBUNG = {
   83: "Pelletverbrauch gesamt in kg (Vermutung, ca. 80 % sicher, noch nicht geeicht): +1 kg je etwa 6,5 min Laufzeit der Einschubschnecke; Genauigkeit etwa ±10 bis 20 %",
   60: "Saugsonde: Position der automatischen Umschalteinheit (AUE), 1 bis 3; die Umschalteinheit wechselt etwa alle 10 Tage die Sonde (bestätigt)",
   61: "Positionswert der automatischen Umschalteinheit (AUE): etwa 6 bis 7 bei Sonde 1, 71 bei Sonde 2, 130 bei Sonde 3",
-  63: "Betriebszustand Heizkreis 1: 0 = aus, 1 = Heizen, 2 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
-  64: "Betriebszustand Heizkreis 2: 0 = aus, 1 = Heizen, 2 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
+  63: "Betriebszustand Heizkreis 1: 0 = aus, 1 = Heizen, 2 = Absenken Rampe (Übergang), 3 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
+  64: "Betriebszustand Heizkreis 2: 0 = aus, 1 = Heizen, 2 = Absenken Rampe (Übergang), 3 = Absenken (bestätigt; 4 und 7 wurden früher gesehen, Bedeutung offen)",
   76: "Schalterstellung am Raumfühler Heizkreis 1: 0 = Uhr, 1 = Mond, 2 = Sonne (bestätigt, Anzeige 18 bis 23 s nach dem Umschalten)",
   77: "Schalterstellung am Raumfühler Heizkreis 2: 0 = Uhr, 1 = Mond, 2 = Sonne (bestätigt, Anzeige 18 bis 23 s nach dem Umschalten)",
   86: "Digitalwort, unbekannt",
@@ -141,7 +141,7 @@ const STATUS_LANG = {
   0: "Aus / Frostschutz", 1: "Nachfüllen in Kürze (Ausbrand, ca. 7 min)", 2: "Pellets nachfüllen (Saugen, ca. 1 min)",
   3: "Rost-Check (ca. 4 s)", 4: "Kessel Start (bei Kessel 70 °C)", 5: "Kessel Start (Variante von 4, Regel unklar)", 6: "Einschubschnecke fördert / Zündüberwachung (nur nach Entaschung oder nach Stillstand von mehr als ca. 15 min, Parameter P1)",
   7: "Zündung", 8: "unbekannt", 9: "Leistungsbrand", 10: "Gluterhaltung (ab Kessel 76 °C, Neustart bei 70 °C)",
-  11: "Entaschung einleiten (wird am Ende eines Leistungsbrands gestartet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 180 min beträgt, Parameter Q1)", 12: "Entaschung / Ausbrand (10:00 min, Parameter Q3)", 13: "Entaschung / Rostbewegung (ca. 28 bis 36 s)",
+  11: "Entaschung einleiten (wird am Ende eines Leistungsbrands gestartet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 300 min beträgt; bei dieser Anlage gemessen, Parameter Q1, der Standardwert wäre 180 min. Jede dritte Entaschung wird von einer Reinigung gefolgt)", 12: "Entaschung / Ausbrand (10:00 min, Parameter Q3)", 13: "Entaschung / Rostbewegung (ca. 28 bis 36 s)",
   14: "unbekannt", 15: "Reinigung Start (Rost auf und offen halten, ca. 9 s)", 16: "Reinigung (Putzmotor läuft, ca. 19 s)", 17: "Reinigung Ende (Rost zu, ca. 3 s)",
 };
 
@@ -165,8 +165,8 @@ const SCHALT_ANZ = {
 };
 
 const WERTTEXT = {
-  63: { 0: "aus", 1: "Heizen", 2: "Absenken" },
-  64: { 0: "aus", 1: "Heizen", 2: "Absenken" },
+  63: { 0: "aus", 1: "Heizen", 2: "Absenken Rampe", 3: "Absenken" },
+  64: { 0: "aus", 1: "Heizen", 2: "Absenken Rampe", 3: "Absenken" },
   76: { 0: "Uhr", 1: "Mond", 2: "Sonne" },
   77: { 0: "Uhr", 1: "Mond", 2: "Sonne" },
 };

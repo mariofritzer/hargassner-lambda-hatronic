@@ -180,7 +180,7 @@ Sicher (bestätigt):
 | 50 | Luft in % |
 | 60 | Saugsonde: Position der automatischen Umschalteinheit (AUE), 1 bis 3 |
 | 61 | Positionswert der AUE (etwa 6 bis 7 bei Sonde 1, 71 bei Sonde 2, 130 bei Sonde 3) |
-| 63 / 64 | Betriebszustand Heizkreis 1 / 2: 0 aus, 1 Heizen, 2 Absenken |
+| 63 / 64 | Betriebszustand Heizkreis 1 / 2: 0 aus, 1 Heizen, 2 Absenken Rampe (Übergang), 3 Absenken |
 | 76 / 77 | Schalterstellung am Raumfühler Heizkreis 1 / 2: 0 Uhr, 1 Mond, 2 Sonne |
 | 82 | Laufzeit der Einschubschnecke in Minuten (+1 je 60 s) |
 | 85 | Saugzug-Sollwert der Regelung |
@@ -240,7 +240,11 @@ Ablauf einer Entaschung (rund 11 Minuten 41 Sekunden): 12 (10 min) → 13 (Rost 
 
 ![Ablauf der Entaschung](docs/entaschung.svg)
 
-Die Entaschung wird nur am Ende eines Leistungsbrands geprüft (wenn der Kessel sonst in die Gluterhaltung ginge). Sie startet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 180 min beträgt (Parameter Q1, etwa 90 % sicher).
+Die Entaschung wird nur am Ende eines Leistungsbrands geprüft (wenn der Kessel sonst in die Gluterhaltung ginge). Sie startet, wenn die Leistungsbrand-Zeit seit der letzten Entaschung mindestens 300 min beträgt (Parameter Q1). Dieser Wert ist an der Anlage gemessen (fünf Entaschungen in 36 Stunden, jeweils 300 bis 308 min Leistungsbrand dazwischen); laut Anleitung wäre der Standardwert 180 min, Q1 ist einstellbar. Auf jede dritte Entaschung folgt die Reinigung (Status 15 bis 17), bisher aus zwei Zyklen abgeleitet.
+
+Der Pelletsauger läuft zu festen Zeiten (laut Anlagenbetreiber etwa 7, 14 und 22 Uhr) und zusätzlich nur, wenn der Füllstand des Zwischenbehälters es verlangt. Beobachtet: am 17.12. um 7:11 und 22:00, um 14:00 nicht.
+
+Übertemperatur: Bei zu heißem Kessel (79 °C nach der Reinigung) meldet der Kessel „Übertemp/RF EIN“ und setzt die Vorlauf-Sollwerte der Heizkreise auf 70 °C, damit Wärme abgeführt wird. In dieser Zeit stehen die sonst konstanten Felder 29, 30, 37 und 38 auf 70 und die Digitalwörter 092 und 093 ändern sich. Nach etwa 3 Minuten folgt „Übertemp/RF AUS“.
 
 ## Meldungen (`z`-Zeilen)
 
