@@ -81,7 +81,7 @@ const BESCHREIBUNG = {
   18: "Strom Rostmotor",
   19: "Strom Putzmotor: 1,5 bis 1,9 A für etwa 19 s während der Reinigung (bestätigt)",
   20: "Sollwert Saugzuggebläse in % (bestätigt: das ist die Zeile „Luft“ auf der Display-Startseite; 100 % entsprechen etwa 2550 U/min)",
-  21: "Sollwert Restsauerstoff (bestätigt: auf der Display-Startseite die Zahl hinter dem Schrägstrich, im Stillstand 0)",
+  21: "Sollwert Restsauerstoff (bestätigt: auf der Display-Startseite die Zahl hinter dem Schrägstrich, auf ganze Zahlen gerundet; ohne Lambda-Regelung zeigt das Display dort 0, obwohl dieses Feld dann etwa 8,5 liefert)",
   22: "Soll-Drehzahl des Saugzuggebläses in Einheiten zu 30 U/min (geklärt): Feld 20 minus 15, wegen Parameter T4 „Korrektur Lüfter Leistung“ = −15 %. Beispiel: 85 × 30 = 2550 U/min bei 100 %",
   23: "Wert „F“ in der Display-Startseite (bestätigt, z. B. „F40“); Bedeutung unbekannt. 38 bis 43, im Stillstand 40, keine Platinentemperatur (Wärmebildkamera, 18.12.)",
   24: "Leistungswert (Vermutung), ca. 2,4 × Förderung, bleibt beim Entaschen stehen. Verwandt mit „K“ in der Display-Startseite, aber nicht dasselbe (in der Zündung K 79, Feld 24 = 22)",
