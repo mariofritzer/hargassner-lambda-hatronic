@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v17
+/* Hargassner Felder Karte v18
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -448,14 +448,14 @@ function tagFuer(i) {
 }
 
 // Bekanntheit eines Feldes: "ok" = geklärt, "q" = vermutet oder teilweise geklärt, "x" = nicht geklärt.
-// Konstante Platzhalter haben keine Stufe. Sobald ein Feld geklärt ist, hier umstellen.
+// Jedes Feld hat eine Stufe, auch die konstanten Platzhalter (noch nicht geklärt). Sobald ein Feld geklärt ist, hier umstellen.
 const SICHER_HEX = { 87: "ok", 88: "q", 89: "ok", 90: "q" };
 const SICHER_NAME = { ok: "geklärt", q: "vermutet oder teilweise geklärt", x: "nicht geklärt" };
 const SICHER_ZEICHEN = { ok: "✓", q: "?", x: "✕" };
 
 function stufeFuer(def) {
   const t = def.tag;
-  if (t === "c") return null;
+  if (t === "c") return "x";
   if (t === "u") return "x";
   if (t === "k") return "q";
   if (t === "z") return def.f === 82 ? "ok" : "q";
