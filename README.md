@@ -119,6 +119,8 @@ Die Bilder zeigen die Karte mit Beispielwerten (Leistungsbrand), nicht mit echte
 
 ![Codetabelle](docs/karte-codetabelle.png)
 
+Ganz unten in den Codetabellen steht eine Umrechnung zwischen Hex und Dezimal (Tabelle der Hex-Ziffern, Wertigkeit der Bits eines Bytes und ein kleiner Rechner). Bei den Digitalwörtern steht außerdem, aus welchen Bits sich der aktuelle Wert zusammensetzt, zum Beispiel 0xD9 = 0x01 + 0x08 + 0x10 + 0x40 + 0x80.
+
 - **Verbrennung:** Bewertet, ob die Luftmenge zum Restsauerstoff passt (zu wenig, passt, zu viel).
 - **Ist/Soll-Kacheln** (Kessel, Abgas-O2, Vorlauf Heizkreis 1 und 2): Der Strich in der Mitte ist der Sollwert, der Balken zeigt, wie weit der Istwert darunter oder darüber liegt.
 - **Klick auf eine Kachel** öffnet die Detailansicht der Entität in Home Assistant mit dem langen Verlauf.

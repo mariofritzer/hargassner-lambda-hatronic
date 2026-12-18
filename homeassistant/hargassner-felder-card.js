@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v15
+/* Hargassner Felder Karte v16
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -202,6 +202,30 @@ const SYMBOL = {
 // Felder mit veränderlichem Wert, aber unbekannter Einheit: bekommen einen kleinen Hinweis unter der Zahl
 const EINHEIT_UNBEKANNT = [22, 23, 24, 51, 62];
 
+// Umrechnungstabelle Hex und Dezimal (statisch, steht ganz unten in den Codetabellen)
+const UMRECHNUNG_HTML = (() => {
+  let h = '<h3 data-sec="hex">Umrechnung Hex und Dezimal</h3>';
+  h += '<div class="cn">Eine Hex-Ziffer steht für 4 Bit (0 bis 15). Zweistellig: erste Ziffer × 16 plus zweite Ziffer. Beispiel: 0xD9 = 13 × 16 + 9 = 217.</div>';
+  h += '<table class="hx"><tr><th>Hex</th>';
+  for (let i = 0; i < 16; i++) h += "<td>" + i.toString(16).toUpperCase() + "</td>";
+  h += "</tr><tr><th>Dezimal</th>";
+  for (let i = 0; i < 16; i++) h += "<td>" + i + "</td>";
+  h += "</tr><tr><th>Binär</th>";
+  for (let i = 0; i < 16; i++) h += "<td>" + i.toString(2).padStart(4, "0") + "</td>";
+  h += "</tr></table>";
+  h += '<div class="cn" style="margin-top:10px">Die Bits eines Bytes:</div><table class="hx"><tr><th>Bit</th>';
+  for (let i = 7; i >= 0; i--) h += "<td>" + i + "</td>";
+  h += "</tr><tr><th>Hex</th>";
+  for (let i = 7; i >= 0; i--) h += "<td>0x" + (1 << i).toString(16).toUpperCase().padStart(2, "0") + "</td>";
+  h += "</tr><tr><th>Dezimal</th>";
+  for (let i = 7; i >= 0; i--) h += "<td>" + (1 << i) + "</td>";
+  h += "</tr></table>";
+  h += '<div class="cn" style="margin-top:10px">Selbst umrechnen:</div>';
+  h += '<div class="cv"><label>Hex 0x<input class="cvh" type="text" inputmode="text" maxlength="6" placeholder="D9"></label>';
+  h += '<span>=</span><label>Dezimal <input class="cvd" type="text" inputmode="numeric" maxlength="8" placeholder="217"></label></div>';
+  return h;
+})();
+
 const KOMBI = [
   { ist: 2, soll: 13, name: "Kessel" },
   { ist: 1, soll: 21, name: "Abgas-O2" },
@@ -362,8 +386,13 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .cdlg>div{width:min(680px,94vw);max-height:86vh;overflow:auto}
 .c .v .sy{display:inline-block;width:1em;height:1em;vertical-align:-.14em}
 .c .v .eu{display:block;font-size:7px;font-weight:400;line-height:1;margin-top:-1px;color:var(--secondary-text-color);letter-spacing:.2px;white-space:nowrap}
+.cdlg table.hx td,.cdlg table.hx th{text-align:center;padding:3px 2px;font-size:11.5px;white-space:nowrap}
+.cdlg table.hx th{text-align:left;padding-left:6px}
+.cdlg .cv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.cdlg .cv input{width:90px;font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color)}
 .cdlg h3{margin:14px 0 6px;font-size:14px;font-weight:600}
-.cdlg h3:first-of-type{margin-top:0}
+.cdlg .cbody h3:first-of-type{margin-top:0}
+.cdlg h3[data-sec=hex]{margin-top:22px}
 .cdlg table{width:100%;border-collapse:collapse;font-size:12.5px}
 .cdlg td,.cdlg th{padding:4px 8px;border-bottom:1px solid var(--divider-color);text-align:left;vertical-align:top}
 .cdlg th{font-weight:600;color:var(--secondary-text-color);font-size:11.5px}
@@ -729,7 +758,7 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="info"></div><div class="g"></div></ha-card>' +
       '<div class="dlg"><div><b class="dt1"></b><textarea class="dta" rows="4"></textarea>' +
       '<div class="dbt"><button class="dok">Speichern</button><button class="dweg">Notiz löschen</button><button class="dnein">Schließen</button></div></div></div>' +
-      '<div class="dlg cdlg"><div><div class="cbody"></div><div class="dbt"><button class="cnein">Schließen</button></div></div></div>';
+      '<div class="dlg cdlg"><div><div class="cbody"></div>' + UMRECHNUNG_HTML + '<div class="dbt"><button class="cnein">Schließen</button></div></div></div>';
 
     const r = this._root;
     this._grid = r.querySelector(".g");
@@ -1479,6 +1508,15 @@ class HargassnerFelderCard extends HTMLElement {
     r.querySelector(".dweg").addEventListener("click", () => this._notizSpeichern(true));
     r.querySelector(".dnein").addEventListener("click", () => { r.querySelector(".dlg").style.display = "none"; });
     r.querySelector(".cts").addEventListener("click", () => this._codesOeffnen(null));
+    const cvh = r.querySelector(".cvh"), cvd = r.querySelector(".cvd");
+    cvh.addEventListener("input", () => {
+      const t = cvh.value.trim().replace(/^0x/i, "");
+      cvd.value = /^[0-9a-f]+$/i.test(t) ? String(parseInt(t, 16)) : "";
+    });
+    cvd.addEventListener("input", () => {
+      const t = cvd.value.trim();
+      cvh.value = /^[0-9]+$/.test(t) ? parseInt(t, 10).toString(16).toUpperCase() : "";
+    });
     r.querySelector(".cnein").addEventListener("click", () => { this._codesOffen = false; r.querySelector(".cdlg").style.display = "none"; });
     r.querySelector(".cdlg").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) { this._codesOffen = false; ev.currentTarget.style.display = "none"; } });
     this._werkzeugeAnwenden();
@@ -1588,7 +1626,11 @@ class HargassnerFelderCard extends HTMLElement {
       })));
       const rest = wert == null ? 0 : wert & ~BITS[f].reduce((x, b) => x | b[0], 0);
       if (rest) z.push({ n: "0x" + rest.toString(16).toUpperCase().padStart(2, "0"), akt: true, t: ["unbekannte Bits"] });
-      const ro = wert == null ? "" : " Aktueller Wert: " + wert + " (0x" + wert.toString(16).toUpperCase() + ").";
+      let ro = "";
+      if (wert != null) {
+        const teile = z.filter((x) => x.akt && x.n !== "0x00").map((x) => x.n);
+        ro = " Aktueller Wert: " + wert + " (0x" + wert.toString(16).toUpperCase() + ")" + (teile.length ? " = " + teile.join(" + ") : "") + ".";
+      }
       tab(String(f), "Digitalwort " + pad(f) + " (Feld " + f + ")", ["Bit", "Funktion"], z,
         "Jedes Bit ist ein Ausgang oder Eingang. Mehrere Bits können gleichzeitig gesetzt sein." + ro + (f === 90 ? " Nicht alle Bits sind sicher gedeutet." : ""));
     });
