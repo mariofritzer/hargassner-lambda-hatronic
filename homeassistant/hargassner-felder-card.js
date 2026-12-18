@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v9
+/* Hargassner Felder Karte v10
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -326,6 +326,18 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .dlg b{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
 .dlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);resize:vertical}
 .dbt{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.c>.ft .cb{display:inline-flex;align-items:center;--mdc-icon-size:15px;color:var(--secondary-text-color);cursor:pointer;margin-right:4px}
+.c>.ft .cb:hover{color:var(--primary-color)}
+.cdlg>div{width:min(680px,94vw);max-height:86vh;overflow:auto}
+.cdlg h3{margin:14px 0 6px;font-size:14px;font-weight:600}
+.cdlg h3:first-of-type{margin-top:0}
+.cdlg table{width:100%;border-collapse:collapse;font-size:12.5px}
+.cdlg td,.cdlg th{padding:4px 8px;border-bottom:1px solid var(--divider-color);text-align:left;vertical-align:top}
+.cdlg th{font-weight:600;color:var(--secondary-text-color);font-size:11.5px}
+.cdlg td.n{white-space:nowrap;font-weight:600;width:1%}
+.cdlg tr.akt td{background:var(--primary-color);color:var(--text-primary-color,#fff)}
+.cdlg tr.akt td.n::after{content:" ◄ jetzt"}
+.cdlg .cn{font-size:11.5px;color:var(--secondary-text-color);margin:2px 0 4px}
 .lg{cursor:pointer;padding:2px 6px;border-radius:6px;user-select:none}
 .lg:hover{background:rgba(128,128,128,.14)}
 .lg.aus{opacity:.45;text-decoration:line-through}
@@ -614,7 +626,7 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="grip"><ha-icon icon="mdi:drag-horizontal-variant"></ha-icon></div>' +
       '<div class="k"><span class="ix"></span><span class="nm"></span></div>' + mitte +
       '<div class="ft' + (def.typ === "status" ? " hi" : "") + '"><span class="fl2"><i class="ch"></i><b class="ag"></b></span>' +
-      '<span class="vgl"></span><span class="nb" title="Notiz"><ha-icon icon="mdi:pencil-outline"></ha-icon></span><span class="tg"><ha-icon></ha-icon></span></div>' +
+      '<span class="vgl"></span><span class="cb" title="Tabelle der Codes" style="display:none"><ha-icon icon="mdi:table-search"></ha-icon></span><span class="nb" title="Notiz"><ha-icon icon="mdi:pencil-outline"></ha-icon></span><span class="tg"><ha-icon></ha-icon></span></div>' +
       '<div class="rz"><ha-icon icon="mdi:resize-bottom-right"></ha-icon></div><div class="gl"></div>';
     const q = (s) => el.querySelector(s);
     const r = {
@@ -624,6 +636,7 @@ class HargassnerFelderCard extends HTMLElement {
       qi: q(".qi"), qm: q(".qm"), dt: q(".dt"), vgl: q(".vgl"), base: "",
       key: undefined, t: Date.now(), sig: "", fxKey: "", spKey: "", klasse: "",
     };
+    if (def.typ === "status" || (def.f != null && (WERTTEXT[def.f] || BITS[def.f]))) q(".cb").style.display = "";
     r.ix.textContent = def.idx;
     r.nm.textContent = def.name;
     r.nm.title = def.name;
@@ -667,7 +680,7 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="tb"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div></div></div>' +
       '<div class="sec">Felder der pm-Zeile</div>' +
       '<div class="bar1"><span class="l">Werkzeuge:</span>' +
-      '<button data-w="tag">Tagesübersicht</button><button data-w="vergleich">Vergleich</button><button data-w="notizen">Notizen</button>' +
+      '<button data-w="tag">Tagesübersicht</button><button data-w="vergleich">Vergleich</button><button data-w="notizen">Notizen</button><button class="cts" title="Alle Codes mit Übersetzung als Tabelle">Codetabellen</button>' +
       '<span class="sp1"></span><button class="kop">Werte kopieren</button></div>' +
       '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
       '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
@@ -679,7 +692,8 @@ class HargassnerFelderCard extends HTMLElement {
       '<button class="rs" style="display:none">Zurücksetzen</button><button class="ed">Anordnen</button></div>' +
       '<div class="info"></div><div class="g"></div></ha-card>' +
       '<div class="dlg"><div><b class="dt1"></b><textarea class="dta" rows="4"></textarea>' +
-      '<div class="dbt"><button class="dok">Speichern</button><button class="dweg">Notiz löschen</button><button class="dnein">Schließen</button></div></div></div>';
+      '<div class="dbt"><button class="dok">Speichern</button><button class="dweg">Notiz löschen</button><button class="dnein">Schließen</button></div></div></div>' +
+      '<div class="dlg cdlg"><div><div class="cbody"></div><div class="dbt"><button class="cnein">Schließen</button></div></div></div>';
 
     const r = this._root;
     this._grid = r.querySelector(".g");
@@ -756,6 +770,12 @@ class HargassnerFelderCard extends HTMLElement {
   _klick(ev) {
     if (this._edit || this._ziehtGerade) return;
     const pfad = ev.composedPath();
+    const cbk = pfad.find((n) => n.classList && n.classList.contains("cb"));
+    if (cbk) {
+      const cc2 = pfad.find((n) => n.classList && n.classList.contains("c"));
+      this._codesOeffnen(cc2 ? cc2.dataset.id : null);
+      return;
+    }
     const nb = pfad.find((n) => n.classList && n.classList.contains("nb"));
     if (nb) {
       const cc = pfad.find((n) => n.classList && n.classList.contains("c"));
@@ -1182,6 +1202,12 @@ class HargassnerFelderCard extends HTMLElement {
     }
 
     this._vergleichAktualisieren();
+    if (this._codesOffen) {
+      const cb = this._root.querySelector(".cbody");
+      const sc = cb.parentNode.scrollTop;
+      const neu = this._codesHtml();
+      if (cb.dataset.sig !== neu) { cb.dataset.sig = neu; cb.innerHTML = neu; cb.parentNode.scrollTop = sc; }
+    }
     this._tagSammeln();
     if (!this._tagGeladen && !this._tagLaeuft) this._tagLaden();
 
@@ -1381,6 +1407,9 @@ class HargassnerFelderCard extends HTMLElement {
     r.querySelector(".dok").addEventListener("click", () => this._notizSpeichern(false));
     r.querySelector(".dweg").addEventListener("click", () => this._notizSpeichern(true));
     r.querySelector(".dnein").addEventListener("click", () => { r.querySelector(".dlg").style.display = "none"; });
+    r.querySelector(".cts").addEventListener("click", () => this._codesOeffnen(null));
+    r.querySelector(".cnein").addEventListener("click", () => { this._codesOffen = false; r.querySelector(".cdlg").style.display = "none"; });
+    r.querySelector(".cdlg").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) { this._codesOffen = false; ev.currentTarget.style.display = "none"; } });
     this._werkzeugeAnwenden();
   }
 
@@ -1445,6 +1474,67 @@ class HargassnerFelderCard extends HTMLElement {
     }
     info.textContent = "Momentaufnahme von " + new Date(this._snap.t).toLocaleTimeString("de-AT") + " · " + n + " Felder verändert";
     if (this._nurGeaendert) this._filtern();
+  }
+
+  /* ---------- Codetabellen ---------- */
+
+  _codesHtml() {
+    const h = [];
+    const tab = (id, titel, kopf, zeilen, note) => {
+      h.push('<h3 data-sec="' + id + '">' + esc(titel) + "</h3>");
+      if (note) h.push('<div class="cn">' + esc(note) + "</div>");
+      h.push("<table><tr>" + kopf.map((k) => "<th>" + esc(k) + "</th>").join("") + "</tr>");
+      zeilen.forEach((z) => {
+        h.push('<tr class="' + (z.akt ? "akt" : "") + '"><td class="n">' + esc(z.n) + "</td>" + z.t.map((x) => "<td>" + esc(x) + "</td>").join("") + "</tr>");
+      });
+      h.push("</table>");
+    };
+    const code = this._fnum(0);
+    const sz = [];
+    for (let c = 0; c <= 17; c++) {
+      if (STATUS_KURZ[c] == null) continue;
+      const lang = STATUS_LANG[c] || "unbekannt";
+      sz.push({ n: String(c), akt: code === c, t: [STATUS_KURZ[c], lang] });
+    }
+    tab("0", "Kesselstatus (Feld 0)", ["Code", "Kurz", "Bedeutung"], sz, "Der aktuelle Code ist farbig markiert. Code 7, 8 und 14 wurden noch nie gesehen.");
+    const wt = (f, titel) => {
+      const n = this._fnum(f);
+      const z = [];
+      for (const k in WERTTEXT[f]) z.push({ n: k, akt: n != null && Math.round(n) === Number(k), t: [WERTTEXT[f][k]] });
+      tab(String(f), titel, ["Wert", "Bedeutung"], z, "");
+    };
+    wt(63, "Betriebszustand Heizkreis 1 (Feld 63)");
+    wt(64, "Betriebszustand Heizkreis 2 (Feld 64)");
+    wt(76, "Raumfühler Schalterstellung Heizkreis 1 (Feld 76)");
+    wt(77, "Raumfühler Schalterstellung Heizkreis 2 (Feld 77)");
+    [87, 88, 89, 90].forEach((f) => {
+      const n = this._fnum(f);
+      const wert = n == null ? null : Math.round(n);
+      const z = BITS[f].map((b) => ({
+        n: "0x" + b[0].toString(16).toUpperCase().padStart(2, "0"),
+        akt: wert != null && (wert & b[0]) !== 0,
+        t: [b[1]],
+      }));
+      const ro = wert == null ? "" : " Aktueller Wert: " + wert + " (0x" + wert.toString(16).toUpperCase() + ").";
+      tab(String(f), "Digitalwort " + pad(f) + " (Feld " + f + ")", ["Bit", "Funktion"], z,
+        "Jedes Bit ist ein Ausgang oder Eingang. Mehrere Bits können gleichzeitig gesetzt sein." + ro + (f === 90 ? " Nicht alle Bits sind sicher gedeutet." : ""));
+    });
+    return h.join("");
+  }
+
+  _codesOeffnen(id) {
+    const r = this._root;
+    const dlg = r.querySelector(".cdlg");
+    this._codesOffen = true;
+    const html = this._codesHtml();
+    r.querySelector(".cbody").innerHTML = html;
+    r.querySelector(".cbody").dataset.sig = html;
+    dlg.style.display = "flex";
+    const ziel = id == null ? null : id === "0" ? "0" : id;
+    if (ziel) {
+      const h = r.querySelector('.cdlg [data-sec="' + ziel + '"]');
+      if (h && h.scrollIntoView) h.scrollIntoView({ block: "start" });
+    } else dlg.firstElementChild.scrollTop = 0;
   }
 
   _notizOeffnen(id) {
