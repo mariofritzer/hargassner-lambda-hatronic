@@ -975,6 +975,8 @@ class HargassnerFelderCard extends HTMLElement {
     const nachId = {};
     kinder.forEach((k) => { nachId[k.dataset.id] = k; });
     order.forEach((id) => { if (nachId[id]) this._grid.appendChild(nachId[id]); });
+    // Kacheln, die in der gespeicherten Anordnung fehlen (z. B. neu hinzugekommene), kommen ans Ende statt nach vorn
+    kinder.forEach((k) => { if (order.indexOf(k.dataset.id) < 0) this._grid.appendChild(k); });
     this._defsListe.forEach((def) => {
       const s = L.size && L.size[def.id];
       this._sz[def.id] = s && s.length === 2 ? [s[0], s[1]] : [def.w, def.h];
