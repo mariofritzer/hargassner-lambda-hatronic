@@ -31,7 +31,7 @@ Testanlage: Hargassner Classic 22.3 (22 kW, Baujahr 2015, Anlagennummer 1504068)
 | 8, 9 | Vorlauf-Sollwert Heizkreis 1 und 2 | geklärt | |
 | 10 | Boilertemperatur, 140 = kein Fühler | geklärt | |
 | 11 | Fremdwärme | geklärt | |
-| 12 | Förderung in %: die Einschubschnecke läuft in jedem Zyklus von etwa 10 s so viele Zehntelsekunden wie der Wert | geklärt | Display „Förder“, Stromverlauf Einschubschnecke |
+| 12 | Förderung in %: die Einschubschnecke läuft in jedem Zyklus von etwa 10 s so viele Zehntelsekunden wie der Wert | geklärt | Display „Förder“, Stromverlauf Einschubschnecke. Im Leistungsbrand ≈ Feld 24 × Feld 23 / 100 |
 | 13 | Kessel-Sollwert (72 °C) | geklärt | Display „Soll“ |
 | 14, 15 | Raumtemperatur Heizkreis 1 und 2 (Raumfühler inklusive Drehknopf) | geklärt | |
 | 16 | Strom Einschubschnecke (mA) | geklärt | |
@@ -40,8 +40,8 @@ Testanlage: Hargassner Classic 22.3 (22 kW, Baujahr 2015, Anlagennummer 1504068)
 | 20 | Sollwert Saugzuggebläse in % | geklärt | entspricht der Zeile „Luft“ auf dem Display (Foto 18:16 bis 18:33, Display 2 bis 3 Zähler früher als HA) |
 | 21 | Sauerstoff-Sollwert | geklärt | Display: Zahl hinter dem Schrägstrich, gerundet. Ohne Lambda-Regelung zeigt das Display 0, das Feld liefert dann etwa 8,5 |
 | 22 | Soll-Drehzahl des Saugzuggebläses, 1 Einheit = 30 U/min | geklärt | Feld 22 = Feld 20 − 15 (Parameter T4 = −15 %). Kleine Abweichung bei niedriger Drehzahl (20 = 25 ergab 22 = 12 statt 10) |
-| 23 | auf dem Display der Wert „F“ (z. B. F40) | Zuordnung geklärt, Bedeutung offen | 38 bis 43, im Stillstand 40. Keine Platinentemperatur (Wärmebildkamera: Platine kühlte ab, Feld blieb bei 40) |
-| 24 | Leistungswert | vermutet | etwa 2,4 × Förderung, bleibt beim Entaschen stehen. Nicht identisch mit „K“ |
+| 23 | auf dem Display der Wert „F“ (z. B. F40), vermutlich ein Faktor in % | Zuordnung geklärt, Faktor vermutet | 38 bis 43, im Stillstand 40. Förderung ≈ Feld 24 × Feld 23 / 100 (18:33: 46 × 0,41 = 18,9, Display 18). Keine Platinentemperatur (Wärmebildkamera) |
+| 24 | Luft × K: Feld 24 = Feld 20 × K / 100 | geklärt (nur Leistungsbrand) | Vergleich Display-K mit Feld 24 ÷ Feld 20 × 100 an 19 Fotos von 18:16 bis 18:33: ab 18:17:44 Abweichung höchstens etwa 2, 18:33:12 exakt (46 ÷ 50 = 92). In der Zündung gilt es nicht |
 | 25 bis 49 | konstant (140 = kein Fühler, 100 oder 0 = ungenutzt), in Gruppen 25–32, 33–40, 41–48 | vermutet | Bei Übertemperatur-Meldung stehen 29, 30, 37, 38 kurz auf 70 |
 | 50 | Gebläse-Istwert in % | vermutet | folgt Feld 51 (etwa Feld 51 ÷ 27,6 + 15). **Nicht** die Zeile „Luft“ auf dem Display |
 | 51 | Ist-Drehzahl des Saugzuggebläses in U/min | geklärt | Feld 51 ≈ Feld 22 × 30. Nach Ausschalten bleibt das Gebläse 7 min 10 s auf 415 U/min (= Parameter K9, 7 min) |
@@ -52,7 +52,7 @@ Testanlage: Hargassner Classic 22.3 (22 kW, Baujahr 2015, Anlagennummer 1504068)
 | 63, 64 | Betriebszustand Heizkreis 1 und 2: 0 aus, 1 Heizen, 2 Absenken Rampe, 3 Absenken | geklärt | 4 und 7 früher gesehen, offen |
 | 76, 77 | Schalterstellung Raumfühler: 0 Uhr, 1 Mond, 2 Sonne | geklärt | Anzeige 18 bis 23 s nach dem Umschalten |
 | 82 | Laufzeit Einschubschnecke in min | geklärt | +1 je 60 s |
-| 83 | Pelletverbrauch gesamt in kg | vermutet | +1 kg je etwa 6,5 min Schneckenlaufzeit, passt nicht 1:1 zum Parameter R9 (9,2 kg/h). Nicht geeicht |
+| 83 | Pelletverbrauch gesamt in kg, **rechnerisch** (Laufzeit der Einschubschnecke × R9), nicht gewogen | geklärt | über 149 min Schneckenlaufzeit (Feld 82) und 23 kg (Feld 83): 6,5 min je kg, erwartet 60 ÷ 9,2 = 6,52 min. Genau so genau wie R9 eingestellt ist |
 | 85 | Saugzug-Sollwert der Regelung | geklärt | |
 | 86 bis 94 | Digitalwörter | teils geklärt | Bits siehe `homeassistant/hargassner-felder-card.js` (Tabelle `BITS`) und Codetabellen in der Karte |
 
@@ -74,7 +74,7 @@ Zeile 1: „Kessel xx° Soll xx°“. Zeile 2: „Förder xx% Luft xx%“. Zeile
 - „CO2 x.x“ ist **der Sauerstoff** (Feld 1), nur falsch beschriftet. Ein echter CO₂-Wert läge im Betrieb bei etwa 12 % (Parameter S1). 18,3 ist der größte jemals geloggte Sauerstoffwert, vermutlich eine Obergrenze.
 - „y%“ ist der Sauerstoff-Sollwert (Feld 21, gerundet).
 - „F“ ist Feld 23.
-- „K“ ist **offen**. Beobachtet: 79 in der Zündung, 57 beim Start des Leistungsbrands, 79 nach 3 min, 92 um 18:33 bei Kessel 76°. Geprüft und **nicht** passend: Feld 24 (Zündung K 79 bei Feld 24 = 22, später K 92 bei 46), Kesseltemperatur, Rauchgastemperatur (Korrelation mit Tiefpass etwa 0,7), Luft. Eine einfache Funktion der Förderung ist es auch nicht (18 % Förderung bei K 92). Vermutung: Ausgangsgröße oder Zustand eines Reglers.
+- „K“ ist **kein eigenes Feld**: K = Feld 24 ÷ Feld 20 × 100 (geklärt, siehe Feld 24). Die Display-Zeile folgt der Formel Förderung = Luft × F × K (alle in %): z. B. 18:33:12 Luft 50 × F 0,41 × K 0,92 = 18,9, Display 18. Was K inhaltlich ist, bleibt offen. Vermutung: Ausgang eines Korrekturreglers, dessen Stellbereich zu den Parametern T7 (qc_ko_ymax 100) und T8 (qc_ko_ymin 10) passt (K lag zwischen 57 und 92).
 - Vor dem Fördern steht „Förder L0%“. Das „L“ bedeutet vermutlich Lambda-Betrieb.
 
 ## Parameter
@@ -90,7 +90,7 @@ Die gelesenen Parameter (Werte dieser Anlage und Werkswerte) stehen in `Paramete
 
 - Feld 23 als Platinen- oder Gerätetemperatur: widerlegt (Wärmebildkamera, 18.12.).
 - Feld 23 konstant 45 im Stillstand: war ein Fehler aus einem zu kurzen Fenster, im Stillstand ist es 40.
-- „K“ im Display gleich Feld 24: widerlegt.
+- „K“ im Display gleich Feld 24: widerlegt (K ist Feld 24 ÷ Feld 20).
 - Display-Zeile „Luft“ gleich Feld 50: widerlegt, es ist Feld 20.
 - Felder 52 bis 59 als Heizkurve: widerlegt.
 - Feld 62 als Lambda-Spannung: nicht bestätigt. Die Quelle, die das nahelegte, nutzt ein anderes Protokoll mit 155 Werten.
@@ -99,12 +99,12 @@ Die gelesenen Parameter (Werte dieser Anlage und Werkswerte) stehen in `Paramete
 
 ## Offene Fragen
 
-1. „K“ im Display (siehe oben).
-2. Bedeutung von „F“ (Feld 23) und Feld 24 genau.
+1. Was „K“ inhaltlich regelt (Reglerausgang?) und wann er steigt oder fällt. Warum fällt er beim Start des Leistungsbrands von 79 auf 57?
+2. Bedeutung von „F“ (Feld 23) genau, Faktor nur vermutet.
 3. Feld 62: Ursache des Wechsels zwischen 6, 7 und 8. Zusammenhang mit der Lambda-Spannung (Handmenü „Lambdasonde“, nur bei kaltem Kessel lesen).
 4. Felder 52 bis 59 und 25 bis 49.
-5. Feld 83: Eichung gegen den echten Pelletverbrauch.
-6. Reinigung nach jeder dritten oder vierten Entaschung.
+5. Feld 83: Vergleich mit dem echten Pelletverbrauch (gewogen). Der Wert ist nur so genau wie der Parameter R9.
+6. Reinigung nach jeder dritten oder vierten Entaschung. Tipp aus einer Anleitung (nicht von uns geprüft): am Display gibt es eine Anzeige „Entaschungen seit der letzten Reinigung / Sollwert“ (Q12). Diese Anzeige im Servicemenü suchen und nach jeder Entaschung ablesen.
 7. Heizelement der Zündung (Digitalwort 088, Bit 0x20) noch nicht gesehen.
 8. Digitalwörter 090 bis 094 teilweise.
 9. Steuern des Kessels: Befehlsformat unbekannt, bewusst zurückgestellt.

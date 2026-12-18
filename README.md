@@ -260,7 +260,7 @@ Der Pelletsauger läuft zu festen Zeiten (laut Anlagenbetreiber etwa 7, 14 und 2
 
 ## Display-Startseite und Felder 20 bis 22, 50, 51 (Stand Karte v21)
 
-Zeile „CO2 x,x / y %F40 K79“: „CO2“ ist der Sauerstoff (Feld 1, falsch beschriftet), nach dem Schrägstrich steht der Sauerstoff-Sollwert (Feld 21), „F“ ist Feld 23, „K“ ist noch offen. „Luft“ ist Feld 20 (Sollwert Saugzug in %), „Förder“ ist Feld 12. Feld 22 = Feld 20 − 15 (Parameter T4), 1 Einheit = 30 U/min. Feld 51 ist die Ist-Drehzahl in U/min. Die gelesenen Parameter stehen in `docs/Parameterliste.md`, alle Erkenntnisse mit Beleg und Sicherheitsstufe in `docs/Erkenntnisse.md`.
+Zeile „CO2 x,x / y %F40 K79“: „CO2“ ist der Sauerstoff (Feld 1, falsch beschriftet), nach dem Schrägstrich steht der Sauerstoff-Sollwert (Feld 21), „F“ ist Feld 23, „K“ = Feld 24 ÷ Feld 20 × 100 (Förderung = Luft × F × K). „Luft“ ist Feld 20 (Sollwert Saugzug in %), „Förder“ ist Feld 12. Feld 22 = Feld 20 − 15 (Parameter T4), 1 Einheit = 30 U/min. Feld 51 ist die Ist-Drehzahl in U/min. Die gelesenen Parameter stehen in `docs/Parameterliste.md`, alle Erkenntnisse mit Beleg und Sicherheitsstufe in `docs/Erkenntnisse.md`.
 
 ## Meldungen (`z`-Zeilen)
 
@@ -273,7 +273,7 @@ Im Handbetrieb läuft jede Funktion nur, solange „+“ oder „−“ gehalten
 ## Offen
 
 - Heizelement der Zündung (Digitalwort 088, 0x20)
-- Felder 23 (Display „F“), 24 (Display „K“ verwandt), 50, 62, Heizkurvenpunkte 52 bis 59
+- Felder 23 (Display „F“, Faktor vermutet), 50, 62, Heizkurvenpunkte 52 bis 59, Inhalt von „K“
 - Lambda-Spannung und Korrektur im Handmenü (nur bei kaltem Kessel lesen)
 - Eichung von Feld 83
 - Steuern des Kessels (Befehlsformat unbekannt)
