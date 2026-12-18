@@ -74,7 +74,7 @@ Zeile 1: „Kessel xx° Soll xx°“. Zeile 2: „Förder xx% Luft xx%“. Zeile
 - „CO2 x.x“ ist **der Sauerstoff** (Feld 1), nur falsch beschriftet. Ein echter CO₂-Wert läge im Betrieb bei etwa 12 % (Parameter S1). 18,3 ist der größte jemals geloggte Sauerstoffwert, vermutlich eine Obergrenze.
 - „y%“ ist der Sauerstoff-Sollwert (Feld 21, gerundet).
 - „F“ ist Feld 23.
-- „K“ ist **kein eigenes Feld**: K = Feld 24 ÷ Feld 20 × 100 (geklärt, siehe Feld 24). Die Display-Zeile folgt der Formel Förderung = Luft × F × K (alle in %): z. B. 18:33:12 Luft 50 × F 0,41 × K 0,92 = 18,9, Display 18. Was K inhaltlich ist, bleibt offen. Vermutung: Ausgang eines Korrekturreglers, dessen Stellbereich zu den Parametern T7 (qc_ko_ymax 100) und T8 (qc_ko_ymin 10) passt (K lag zwischen 57 und 92).
+- „K“ ist **kein eigenes Feld**: K = Feld 24 ÷ Feld 20 × 100 (geklärt, siehe Feld 24). In der ESPHome-Konfiguration gibt es dafür die Entität „Hargassner Korrekturfaktor K“ (berechnet auf dem ESP32, nur im Leistungsbrand, sonst ohne Wert). Die Display-Zeile folgt der Formel Förderung = Luft × F × K (alle in %): z. B. 18:33:12 Luft 50 × F 0,41 × K 0,92 = 18,9, Display 18. Was K inhaltlich ist, bleibt offen. Vermutung: Ausgang eines Korrekturreglers, dessen Stellbereich zu den Parametern T7 (qc_ko_ymax 100) und T8 (qc_ko_ymin 10) passt (K lag zwischen 57 und 92).
 - Vor dem Fördern steht „Förder L0%“. Das „L“ bedeutet vermutlich Lambda-Betrieb.
 
 ## Parameter

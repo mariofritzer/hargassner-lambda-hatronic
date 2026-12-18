@@ -144,6 +144,18 @@ interval:
                   id(s_saugzug).publish_state(num(20));
                   id(s_o2_soll).publish_state(num(21));
                   id(s_luft).publish_state(num(50));
+                  // Korrekturfaktor K der Display-Startseite: K = Feld 24 / Feld 20 x 100.
+                  // Gilt nur im Leistungsbrand (Kesselstatus 9), sonst kein Wert.
+                  {
+                    float kk = NAN;
+                    float k_st = num(0);
+                    float k_luft = num(20);
+                    float k_f24 = num(24);
+                    if (k_st == 9 && !std::isnan(k_luft) && !std::isnan(k_f24) && k_luft > 0) {
+                      kk = k_f24 / k_luft * 100.0f;
+                    }
+                    id(s_k).publish_state(kk);
+                  }
 
                   // Alle übrigen Felder als Rohwerte: 22 bis 49
                   sensor::Sensor *g1[] = {
@@ -456,6 +468,16 @@ sensor:
   - platform: template
     id: s_foerder
     name: "Hargassner Förderung"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_k
+    name: "Hargassner Korrekturfaktor K"
     unit_of_measurement: "%"
     state_class: measurement
     accuracy_decimals: 0
