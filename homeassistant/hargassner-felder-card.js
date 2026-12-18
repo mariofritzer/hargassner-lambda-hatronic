@@ -396,7 +396,6 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .vgp input{width:auto;height:auto}
 .vgi{color:var(--secondary-text-color)}
 .heute{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.heute .tb{cursor:default}
 .c.vgd{outline:2px solid var(--primary-color);outline-offset:-2px}
 .c>.ft .vgl{display:none;flex:1;min-width:0;margin:0 6px;font-size:10px;font-weight:600;color:var(--primary-color);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
 .c.vgd>.ft .vgl{display:block}
@@ -817,12 +816,12 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="leg">' + legende + "</div>" +
       '<div class="sec">Schaltzustände</div><div class="sw"></div>' +
       '<div class="heute-w"><div class="sec">Heute (seit 00:00 Uhr)</div><div class="heute">' +
-      '<div class="tb"><small>Leistungsbrand</small><b class="h-lb">–</b></div>' +
-      '<div class="tb"><small>Kesselstarts</small><b class="h-ks">–</b></div>' +
-      '<div class="tb"><small>Zündungen mit Zündelement</small><b class="h-zu">–</b></div>' +
-      '<div class="tb"><small>Reinigungen</small><b class="h-re">–</b></div>' +
-      '<div class="tb"><small>Entaschungen</small><b class="h-en">–</b></div>' +
-      '<div class="tb"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div></div></div>' +
+      '<div class="tb" data-name="Hargassner Leistungsbrand heute"><small>Leistungsbrand</small><b class="h-lb">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Kesselstarts heute"><small>Kesselstarts</small><b class="h-ks">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Zündungen mit Zündelement heute"><small>Zündungen mit Zündelement</small><b class="h-zu">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Reinigungen heute"><small>Reinigungen</small><b class="h-re">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Entaschungen heute"><small>Entaschungen</small><b class="h-en">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div></div></div>' +
       '<div class="sec">Felder der pm-Zeile</div>' +
       '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
       '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
@@ -2092,20 +2091,41 @@ class HargassnerFelderCard extends HTMLElement {
   }
 
   _tagBerechnen() {
-    if (!this._tag || !this._tag.length || !this._root) return;
-    const jetzt = Date.now();
+    if (!this._root || !this._hass) return;
+    // Werte vom ESP32 (Entitäten "... heute"), falls vorhanden
+    const ent = (name) => {
+      const st = this._st(name);
+      const n = st ? Number(st.state) : NaN;
+      return isNaN(n) ? null : n;
+    };
+    const eLb = ent("Hargassner Leistungsbrand heute");
+    const eKs = ent("Hargassner Kesselstarts heute");
+    const eZu = ent("Hargassner Zündungen mit Zündelement heute");
+    const eRe = ent("Hargassner Reinigungen heute");
+    const eEn = ent("Hargassner Entaschungen heute");
+    const ePe = ent("Hargassner Pellets heute (Schätzung)");
     let lb = 0, zu = 0, re = 0, en = 0, ks = 0;
-    for (let i = 0; i < this._tag.length; i++) {
-      const t = this._tag[i][0], c = this._tag[i][1];
-      const t2 = i + 1 < this._tag.length ? this._tag[i + 1][0] : jetzt;
-      if (c === 9) lb += Math.max(0, t2 - t);
-      if (i > 0 && this._tag[i - 1][1] !== c) {
-        if (c === 4 || c === 5) ks++;
-        else if (c === 7) zu++;
-        else if (c === 15) re++;
-        else if (c === 11) en++;
+    const haben = this._tag && this._tag.length;
+    if (haben) {
+      const jetzt = Date.now();
+      for (let i = 0; i < this._tag.length; i++) {
+        const t = this._tag[i][0], c = this._tag[i][1];
+        const t2 = i + 1 < this._tag.length ? this._tag[i + 1][0] : jetzt;
+        if (c === 9) lb += Math.max(0, t2 - t);
+        if (i > 0 && this._tag[i - 1][1] !== c) {
+          if (c === 4 || c === 5) ks++;
+          else if (c === 7) zu++;
+          else if (c === 15) re++;
+          else if (c === 11) en++;
+        }
       }
     }
+    if (eLb != null) lb = eLb * 60000;
+    if (eKs != null) ks = eKs;
+    if (eZu != null) zu = eZu;
+    if (eRe != null) re = eRe;
+    if (eEn != null) en = eEn;
+    if (!haben && eLb == null && eKs == null && eZu == null && eRe == null && eEn == null && ePe == null) return;
     const set = (k, v) => {
       const el = this._root.querySelector(k);
       if (el && el.textContent !== v) el.textContent = v;
@@ -2115,9 +2135,13 @@ class HargassnerFelderCard extends HTMLElement {
     set(".h-zu", String(zu));
     set(".h-re", String(re));
     set(".h-en", String(en));
-    const sp = this._fst(83);
-    const np = sp ? Number(sp.state) : NaN;
-    set(".h-pe", this._pelBasis != null && !isNaN(np) ? Math.max(0, np - this._pelBasis) + " kg" : "–");
+    if (ePe != null) {
+      set(".h-pe", ePe.toLocaleString("de-AT", { maximumFractionDigits: 1 }) + " kg");
+    } else {
+      const sp = this._fst(83);
+      const np = sp ? Number(sp.state) : NaN;
+      set(".h-pe", this._pelBasis != null && !isNaN(np) ? Math.max(0, np - this._pelBasis) + " kg" : "–");
+    }
   }
 
   _tick() {

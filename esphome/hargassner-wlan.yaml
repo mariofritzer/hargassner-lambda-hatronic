@@ -29,14 +29,43 @@ globals:
   - id: last_tm
     type: uint32_t
     initial_value: '0'
-  # Pellets heute: Zählerstand (Feld 83) um Mitternacht, bleibt über Neustarts erhalten
-  - id: pel_basis
+  # Tageswerte "heute": bleiben über Neustarts erhalten, Neubeginn um Mitternacht
+  - id: pel_basis        # Feld 83 (Pellets, kg) zu Tagesbeginn
     type: float
     restore_value: true
     initial_value: '0'
-  - id: pel_tag
+  - id: pel_tag          # Tag (Jahr * 1000 + Tag im Jahr), für den die Tageswerte gelten
     type: int
     restore_value: true
+    initial_value: '-1'
+  - id: cnt_ks           # Kesselstarts heute
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: cnt_zu           # Zündungen mit Zündelement heute
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: cnt_re           # Reinigungen heute
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: cnt_en           # Entaschungen heute
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: lb_s             # Leistungsbrand heute in Sekunden (nur im Arbeitsspeicher)
+    type: float
+    initial_value: '0'
+  - id: lb_saved         # Leistungsbrand heute, alle 5 min im Flash gesichert
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: lb_t             # Zeitpunkt der letzten Zeile (Millisekunden)
+    type: uint32_t
+    initial_value: '0'
+  - id: st_alt           # vorheriger Kesselstatus (-1 = unbekannt)
+    type: int
     initial_value: '-1'
 
 time:
@@ -189,16 +218,50 @@ interval:
                   };
                   for (int k = 0; k < 35; k++) g2[k]->publish_state(num(51 + k));
 
-                  // Pellets heute (Schätzung): Feld 83 minus Feld 83 um Mitternacht
+                  // Tageswerte "heute" (Neubeginn um Mitternacht, nach Neustart aus dem Flash)
                   auto zt = id(ha_zeit).now();
                   float pz = num(83);
+                  float stf = num(0);
                   if (zt.is_valid() && !std::isnan(pz)) {
                     int tag = zt.year * 1000 + zt.day_of_year;
-                    if (id(pel_tag) != tag || pz < id(pel_basis)) {
-                      id(pel_basis) = pz;
+                    if (id(pel_tag) != tag) {
                       id(pel_tag) = tag;
+                      id(pel_basis) = pz;
+                      id(cnt_ks) = 0;
+                      id(cnt_zu) = 0;
+                      id(cnt_re) = 0;
+                      id(cnt_en) = 0;
+                      id(lb_s) = 0;
+                      id(lb_saved) = 0;
+                    } else if (id(lb_s) == 0 && id(lb_saved) > 0) {
+                      id(lb_s) = id(lb_saved);   // nach Neustart weiterzählen
                     }
+                    if (pz < id(pel_basis)) id(pel_basis) = pz;
                     id(s_pellets_heute).publish_state(pz - id(pel_basis));
+                    if (!std::isnan(stf)) {
+                      int st = (int) stf;
+                      int alt = id(st_alt);
+                      uint32_t jetzt = millis();
+                      // Leistungsbrand: Zeit im Status 9 aufsummieren
+                      if (st == 9 && id(lb_t) != 0 && jetzt - id(lb_t) < 5000) {
+                        id(lb_s) += (jetzt - id(lb_t)) / 1000.0f;
+                        if (id(lb_s) - id(lb_saved) >= 300.0f) id(lb_saved) = id(lb_s);
+                      }
+                      id(lb_t) = jetzt;
+                      // Zähler: Eintritt in einen Status aus einem anderen heraus
+                      if (alt >= 0 && st != alt) {
+                        if ((st == 4 || st == 5) && !(alt == 4 || alt == 5)) id(cnt_ks) += 1;
+                        if (st == 7) id(cnt_zu) += 1;
+                        if (st == 15) id(cnt_re) += 1;
+                        if ((st == 11 || st == 12) && !(alt == 11 || alt == 12)) id(cnt_en) += 1;
+                      }
+                      id(st_alt) = st;
+                      id(s_lb_heute).publish_state(id(lb_s) / 60.0f);
+                      id(s_ks_heute).publish_state(id(cnt_ks));
+                      id(s_zu_heute).publish_state(id(cnt_zu));
+                      id(s_re_heute).publish_state(id(cnt_re));
+                      id(s_en_heute).publish_state(id(cnt_en));
+                    }
                   }
                 }
                 if (t.size() > 91) {
@@ -358,6 +421,57 @@ sensor:
     icon: mdi:grain
     state_class: measurement
     accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_lb_heute
+    name: "Hargassner Leistungsbrand heute"
+    unit_of_measurement: "min"
+    icon: mdi:fire
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_ks_heute
+    name: "Hargassner Kesselstarts heute"
+    icon: mdi:play-circle-outline
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_zu_heute
+    name: "Hargassner Zündungen mit Zündelement heute"
+    icon: mdi:flash
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_re_heute
+    name: "Hargassner Reinigungen heute"
+    icon: mdi:broom
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_en_heute
+    name: "Hargassner Entaschungen heute"
+    icon: mdi:delete-sweep
+    state_class: measurement
+    accuracy_decimals: 0
     update_interval: never
     filters:
       - throttle: 10s
