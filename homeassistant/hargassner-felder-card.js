@@ -1,4 +1,4 @@
-/* Hargassner Felder Karte v14
+/* Hargassner Felder Karte v15
  * Zeigt alle Felder der pm-Zeile live an, mit Verlaufslinien, Filter, Suche,
  * Anordnen und Größe ändern per Ziehen, Kombifeldern (Ist/Soll), Statuseffekten
  * und einer Verbrennungs-Bewertung.
@@ -360,7 +360,7 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .c>.ft .cb{display:inline-flex;align-items:center;--mdc-icon-size:15px;color:var(--secondary-text-color);cursor:pointer;margin-right:4px}
 .c>.ft .cb:hover{color:var(--primary-color)}
 .cdlg>div{width:min(680px,94vw);max-height:86vh;overflow:auto}
-.c .v .sy{display:block}
+.c .v .sy{display:inline-block;width:1em;height:1em;vertical-align:-.14em}
 .c .v .eu{display:block;font-size:7px;font-weight:400;line-height:1;margin-top:-1px;color:var(--secondary-text-color);letter-spacing:.2px;white-space:nowrap}
 .cdlg h3{margin:14px 0 6px;font-size:14px;font-weight:600}
 .cdlg h3:first-of-type{margin-top:0}
@@ -1297,7 +1297,7 @@ class HargassnerFelderCard extends HTMLElement {
       r.vtx.dataset.t = txt;
       r.vtx.textContent = "";
       if (sym) {
-        r.vtx.innerHTML = '<svg class="sy" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="' + esc(txt) + '">' + SYMBOL_SVG[sym] + "</svg>";
+        r.vtx.innerHTML = '<svg class="sy" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="' + esc(txt) + '">' + SYMBOL_SVG[sym] + "</svg>";
         r.vtx.title = txt;
       } else {
         r.vtx.appendChild(document.createTextNode(txt));
