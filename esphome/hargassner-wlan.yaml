@@ -30,10 +30,18 @@ globals:
     type: uint32_t
     initial_value: '0'
   # Tageswerte "heute": bleiben über Neustarts erhalten, Neubeginn um Mitternacht
-  - id: pel_basis        # Feld 83 (Pellets, kg) zu Tagesbeginn
+  - id: pel_basis        # Feld 83 (Pellets, kg) zu Tagesbeginn (nur noch zur Übernahme alter Werte)
     type: float
     restore_value: true
     initial_value: '0'
+  - id: lz_basis         # Feld 82 (Schneckenlaufzeit, min) zu Tagesbeginn
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: lz_tag           # Tag, für den lz_basis gilt
+    type: int
+    restore_value: true
+    initial_value: '-1'
   - id: pel_tag          # Tag (Jahr * 1000 + Tag im Jahr), für den die Tageswerte gelten
     type: int
     restore_value: true
@@ -71,6 +79,24 @@ globals:
 time:
   - platform: homeassistant
     id: ha_zeit
+
+# Förderleistung des Kessels laut Parameter R9 (Menge Pellets pro Stunde Schneckenlaufzeit).
+# Hier den Wert vom eigenen Kessel eintragen (Anzeige am Kessel: Parameter R9, bei diesem
+# Kessel 9,2 kg/h, Werkseinstellung 8,7). Änderbar in Home Assistant, ohne neu zu flashen.
+number:
+  - platform: template
+    id: r9_foerder
+    name: "Hargassner Förderleistung R9"
+    unit_of_measurement: "kg/h"
+    icon: mdi:weight-kilogram
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 9.2
+    min_value: 3
+    max_value: 30
+    step: 0.1
+    mode: box
 
 uart:
   id: hg_uart
@@ -221,12 +247,18 @@ interval:
                   // Tageswerte "heute" (Neubeginn um Mitternacht, nach Neustart aus dem Flash)
                   auto zt = id(ha_zeit).now();
                   float pz = num(83);
+                  float lz = num(82);
                   float stf = num(0);
-                  if (zt.is_valid() && !std::isnan(pz)) {
+                  // Förderleistung R9 (kg/h): Zahl aus Home Assistant, sonst 9,2
+                  float r9 = id(r9_foerder).state;
+                  if (std::isnan(r9) || r9 <= 0) r9 = 9.2f;
+                  if (zt.is_valid() && !std::isnan(pz) && !std::isnan(lz)) {
                     int tag = zt.year * 1000 + zt.day_of_year;
                     if (id(pel_tag) != tag) {
                       id(pel_tag) = tag;
                       id(pel_basis) = pz;
+                      id(lz_basis) = lz;
+                      id(lz_tag) = tag;
                       id(cnt_ks) = 0;
                       id(cnt_zu) = 0;
                       id(cnt_re) = 0;
@@ -237,7 +269,20 @@ interval:
                       id(lb_s) = id(lb_saved);   // nach Neustart weiterzählen
                     }
                     if (pz < id(pel_basis)) id(pel_basis) = pz;
-                    id(s_pellets_heute).publish_state(pz - id(pel_basis));
+                    if (id(lz_tag) != tag) {
+                      // einmalige Übernahme der bisherigen Tagesmenge (Feld 83) in die Schneckenlaufzeit
+                      id(lz_basis) = lz - (pz - id(pel_basis)) * 60.0f / r9;
+                      id(lz_tag) = tag;
+                    }
+                    if (lz < id(lz_basis)) id(lz_basis) = lz;
+                    // Pellets heute = Schneckenlaufzeit heute (min) x Förderleistung R9 (kg/h) / 60
+                    float kg = (lz - id(lz_basis)) * r9 / 60.0f;
+                    id(s_pellets_heute).publish_state(kg);
+                    // Pellets pro Stunde Leistungsbrand (erst ab 10 min Leistungsbrand)
+                    id(s_pel_lb).publish_state(id(lb_s) >= 600.0f ? kg / (id(lb_s) / 3600.0f) : NAN);
+                    // Pellets pro Tagesstunde seit 0:00 (erst ab 30 min)
+                    float th = zt.hour + zt.minute / 60.0f + zt.second / 3600.0f;
+                    id(s_pel_tag).publish_state(th >= 0.5f ? kg / th : NAN);
                     if (!std::isnan(stf)) {
                       int st = (int) stf;
                       int alt = id(st_alt);
@@ -421,6 +466,28 @@ sensor:
     icon: mdi:grain
     state_class: measurement
     accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_pel_lb
+    name: "Hargassner Pellets pro Stunde Leistungsbrand"
+    unit_of_measurement: "kg/h"
+    icon: mdi:speedometer
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_pel_tag
+    name: "Hargassner Pellets pro Tagesstunde"
+    unit_of_measurement: "kg/h"
+    icon: mdi:speedometer-medium
+    state_class: measurement
+    accuracy_decimals: 2
     update_interval: never
     filters:
       - throttle: 10s

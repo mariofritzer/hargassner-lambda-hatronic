@@ -281,3 +281,9 @@ Im Handbetrieb läuft jede Funktion nur, solange „+“ oder „−“ gehalten
 ## Hinweis
 
 Lizenz: MIT (siehe `LICENSE`). Inoffizielles Privatprojekt, nicht mit Hargassner verbunden. Keine Gewähr. Hargassner ist eine Marke der Hargassner GesmbH.
+
+## Tageswerte und Pelletsmenge (ESPHome)
+
+Der ESP32 berechnet die Tageswerte selbst (Neubeginn um Mitternacht, bleiben über Neustarts erhalten): Leistungsbrand heute, Kesselstarts, Zündungen mit Zündelement, Reinigungen, Entaschungen, Pellets heute, Pellets pro Stunde Leistungsbrand und Pellets pro Tagesstunde.
+
+Die Pelletsmenge wird **nicht gewogen**: Schneckenlaufzeit heute (Feld 82, 1 Zählschritt = 1 Minute) mal Förderleistung R9 (kg/h) durch 60. **Wer einen anderen Kessel oder einen anderen Wert bei Parameter R9 hat, trägt ihn in Home Assistant bei der Zahl „Hargassner Förderleistung R9“ ein** (Standard 9,2 kg/h; Werkseinstellung 8,7). Die tatsächliche Menge hängt zusätzlich von der Pelletsqualität ab und kann um etwa 10 bis 20 % abweichen; zum Abgleich einmal über eine Woche den Sackverbrauch nachwiegen.

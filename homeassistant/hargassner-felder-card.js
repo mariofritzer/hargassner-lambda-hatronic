@@ -821,7 +821,8 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="tb" data-name="Hargassner Zündungen mit Zündelement heute"><small>Zündungen mit Zündelement</small><b class="h-zu">–</b></div>' +
       '<div class="tb" data-name="Hargassner Reinigungen heute"><small>Reinigungen</small><b class="h-re">–</b></div>' +
       '<div class="tb" data-name="Hargassner Entaschungen heute"><small>Entaschungen</small><b class="h-en">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div></div></div>' +
+      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Pellets pro Stunde Leistungsbrand"><small>Pellets pro Stunde (Leistungsbrand)</small><b class="h-pl">–</b></div></div></div>' +
       '<div class="sec">Felder der pm-Zeile</div>' +
       '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
       '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
@@ -2104,6 +2105,7 @@ class HargassnerFelderCard extends HTMLElement {
     const eRe = ent("Hargassner Reinigungen heute");
     const eEn = ent("Hargassner Entaschungen heute");
     const ePe = ent("Hargassner Pellets heute (Schätzung)");
+    const ePl = ent("Hargassner Pellets pro Stunde Leistungsbrand");
     let lb = 0, zu = 0, re = 0, en = 0, ks = 0;
     const haben = this._tag && this._tag.length;
     if (haben) {
@@ -2135,6 +2137,7 @@ class HargassnerFelderCard extends HTMLElement {
     set(".h-zu", String(zu));
     set(".h-re", String(re));
     set(".h-en", String(en));
+    set(".h-pl", ePl != null ? ePl.toLocaleString("de-AT", { maximumFractionDigits: 2 }) + " kg/h" : "–");
     if (ePe != null) {
       set(".h-pe", ePe.toLocaleString("de-AT", { maximumFractionDigits: 1 }) + " kg");
     } else {
