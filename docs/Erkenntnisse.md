@@ -62,7 +62,7 @@ Testanlage: Hargassner Classic 22.3 (22 kW, Baujahr 2015, Anlagennummer 1504068)
 
 Beobachtete Abläufe:
 - Entaschung wird am Ende eines Leistungsbrands gestartet, wenn dessen Laufzeit seit der letzten Entaschung mindestens 300 min beträgt. Das passt zu den Parametern Q1 (180 min) plus Q2 (120 min).
-- Reinigung (Putzmotor): beobachtet nach jeder dritten Entaschung. Der Parameter Q12 sagt „nach 4 Entaschungen“. **Widerspruch, noch zu prüfen.**
+- Reinigung (Putzmotor): folgt dem Parameter Q12 = 4, **bestätigt am 20.12.2026**. Der Kessel zählt mit und meldet es als Textmeldung „Entasch Rost 1“, „2“, „3“, „4“ und danach „0“. Jede Entaschung zählt eins. **Auch das nächtliche Nachfüllen um 22:07 zählt eins**: Es endet mit einer Rostbewegung und der Meldung „Entasch Rost n“, ohne dass der Status 11 oder 12 auftritt. Deshalb sieht es wie „jede dritte Entaschung“ aus (drei Entaschungen plus das Nachfüllen). Die Reinigung (Status 15, 16, 17) läuft erst bei einer Entaschung am Tag. Beispiele: Zählerstand 4 um 03:18 (17.12.) und 05:27 (19.12.), die Reinigung kam erst bei der nächsten Entaschung um 11:00 und 10:53 (Zählerstand 5); Zählerstand 4 um 08:28 (18.12.) und 10:11 (20.12.), die Reinigung folgte sofort. Beginn des Tagfensters zwischen 05:27 und 08:28, Ende nicht beobachtet.
 - Zündüberwachung (6) nach Entaschung oder nach Stillstand von mehr als etwa 15 min (Parameter P1).
 - Ausschalten im Leistungsbrand ist möglich: Status 9 → 3 → 0, das Gebläse läuft 7 min 10 s nach (K9).
 - Wiedereinschalten auf Auto: Rost-Check (3), Gluterhaltung (10), dann Zündüberwachung (6) und Leistungsbrand (9). Am 18.12. dauerte das von 18:06:56 bis 18:16:40.
@@ -111,7 +111,7 @@ Die z-Zeilen enthalten Klartext-Meldungen mit Uhrzeit. Zwei Beobachtungen aus 16
 3. Feld 62: Ursache des Wechsels zwischen 6, 7 und 8. Zusammenhang mit der Lambda-Spannung (Handmenü „Lambdasonde“, nur bei kaltem Kessel lesen).
 4. Felder 52 bis 59 und 25 bis 49.
 5. Feld 83: Vergleich mit dem echten Pelletverbrauch (gewogen). Der Wert ist nur so genau wie der Parameter R9.
-6. Reinigung nach jeder dritten oder vierten Entaschung (Q12 = 4). **Messung läuft ab 19.12.2026, der Kessel bleibt dafür ohne Handeingriff und ohne AUS-Stellung.** Stand 16. bis 18.12.: Reinigungen am 17.12. um 11:00 und am 18.12. um 08:29, beide direkt nach einer vollen Entaschung (10 min) mit Rostbewegung, Abstand 3 Entaschungen. Dieser Zeitraum ist **kein Beleg**, weil der Kessel am 17. und 18.12. von Hand bedient und am 18.12. von 17:25 bis 18:07 auf AUS gestellt wurde, was den Zähler verändert haben kann. Auffällig: am 17.12. um 22:00 gab es nur „Nachfüllen in Kürze“, „Saugen“ und 35 s Rostbewegung statt einer Entaschung (Leistungsbrand davor nur etwa 236 statt 300 min). Beweiskraft erst, wenn nach der Entaschung vom 18.12. um 18:33 zwei Reinigungen ohne jeden Eingriff aufeinander folgen. Tipp aus einer Anleitung (nicht von uns geprüft): am Display gibt es eine Anzeige „Entaschungen seit der letzten Reinigung / Sollwert“. Diese Anzeige im Servicemenü suchen und nach jeder Entaschung ablesen.
+6. Reinigung: **geklärt** (siehe Kesselstatus). Offen ist nur noch das genaue Tagfenster, in dem die Reinigung beginnen darf (Beginn zwischen 05:27 und 08:28, Ende unbekannt).
 7. Heizelement der Zündung (Digitalwort 088, Bit 0x20) noch nicht gesehen.
 8. Digitalwörter 090 bis 094 teilweise.
 9. Steuern des Kessels: Befehlsformat unbekannt, bewusst zurückgestellt.
