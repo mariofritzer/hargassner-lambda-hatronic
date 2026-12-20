@@ -135,7 +135,8 @@ number:
     step: 1
     mode: box
 
-  # Heizsaison beginnt am 1. des eingestellten Monats (Standard Oktober)
+  # Heizsaison beginnt am 1. des eingestellten Monats und endet vor dem nächsten Jahrestag
+  # (Standard August: 1.8. bis 31.7., im Sommer steht der Kessel auf AUS, so wird keine Heizperiode zerschnitten)
   - platform: template
     id: sai_monat
     name: "Hargassner Heizsaison Beginn Monat"
@@ -143,7 +144,7 @@ number:
     entity_category: config
     optimistic: true
     restore_value: true
-    initial_value: 10
+    initial_value: 8
     min_value: 1
     max_value: 12
     step: 1
