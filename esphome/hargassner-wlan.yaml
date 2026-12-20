@@ -46,6 +46,14 @@ globals:
     type: int
     restore_value: true
     initial_value: '-1'
+  - id: sai_base         # Pellets (kg) der laufenden Heizsaison bis einschließlich gestern
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: sai_id           # laufende Heizsaison (Jahr des Beginns), -1 = noch keine
+    type: int
+    restore_value: true
+    initial_value: '-1'
   - id: cnt_ks           # Kesselstarts heute
     type: int
     restore_value: true
@@ -96,6 +104,64 @@ number:
     min_value: 3
     max_value: 30
     step: 0.1
+    mode: box
+
+  # Für die Umrechnung von Pellets in Wärme (Schätzung)
+  - platform: template
+    id: heizwert
+    name: "Hargassner Heizwert Pellets"
+    unit_of_measurement: "kWh/kg"
+    icon: mdi:fire
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 4.8
+    min_value: 3.5
+    max_value: 5.5
+    step: 0.05
+    mode: box
+
+  - platform: template
+    id: wirkungsgrad
+    name: "Hargassner Kesselwirkungsgrad"
+    unit_of_measurement: "%"
+    icon: mdi:percent
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 90
+    min_value: 50
+    max_value: 100
+    step: 1
+    mode: box
+
+  # Heizsaison beginnt am 1. des eingestellten Monats (Standard Oktober)
+  - platform: template
+    id: sai_monat
+    name: "Hargassner Heizsaison Beginn Monat"
+    icon: mdi:calendar-start
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 10
+    min_value: 1
+    max_value: 12
+    step: 1
+    mode: box
+
+  # Pellets (kg), die in der laufenden Heizsaison schon vor dem Aufzeichnen verbraucht wurden
+  - platform: template
+    id: sai_start
+    name: "Hargassner Heizsaison Pellets vorher"
+    unit_of_measurement: "kg"
+    icon: mdi:plus-box
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    min_value: 0
+    max_value: 20000
+    step: 1
     mode: box
 
 uart:
@@ -252,9 +318,17 @@ interval:
                   // Förderleistung R9 (kg/h): Zahl aus Home Assistant, sonst 9,2
                   float r9 = id(r9_foerder).state;
                   if (std::isnan(r9) || r9 <= 0) r9 = 9.2f;
+                  // Wärme je kg Pellets = Heizwert x Wirkungsgrad
+                  float hw = id(heizwert).state;
+                  if (std::isnan(hw) || hw <= 0) hw = 4.8f;
+                  float eta = id(wirkungsgrad).state;
+                  if (std::isnan(eta) || eta <= 0) eta = 90.0f;
+                  float kwh_kg = hw * eta / 100.0f;
                   if (zt.is_valid() && !std::isnan(pz) && !std::isnan(lz)) {
                     int tag = zt.year * 1000 + zt.day_of_year;
                     if (id(pel_tag) != tag) {
+                      // Tageswechsel: gestrige Pellets der Heizsaison zuschlagen
+                      if (id(lz_tag) >= 0 && lz >= id(lz_basis)) id(sai_base) += (lz - id(lz_basis)) * r9 / 60.0f;
                       id(pel_tag) = tag;
                       id(pel_basis) = pz;
                       id(lz_basis) = lz;
@@ -275,9 +349,20 @@ interval:
                       id(lz_tag) = tag;
                     }
                     if (lz < id(lz_basis)) id(lz_basis) = lz;
+                    // Heizsaison: Jahr des Beginns; bei neuer Saison Summe auf 0
+                    int sai_nr = (zt.month >= (int) id(sai_monat).state) ? zt.year : zt.year - 1;
+                    if (id(sai_id) != sai_nr) {
+                      id(sai_id) = sai_nr;
+                      id(sai_base) = 0;
+                    }
                     // Pellets heute = Schneckenlaufzeit heute (min) x Förderleistung R9 (kg/h) / 60
                     float kg = (lz - id(lz_basis)) * r9 / 60.0f;
                     id(s_pellets_heute).publish_state(kg);
+                    id(s_energie_heute).publish_state(kg * kwh_kg);
+                    float kg_sai = id(sai_start).state + id(sai_base) + kg;
+                    id(s_pellets_saison).publish_state(kg_sai);
+                    id(s_energie_saison).publish_state(kg_sai * kwh_kg);
+                    id(s_leistung_lb).publish_state(id(lb_s) >= 600.0f ? kg / (id(lb_s) / 3600.0f) * kwh_kg : NAN);
                     // Pellets pro Stunde Leistungsbrand (erst ab 10 min Leistungsbrand)
                     id(s_pel_lb).publish_state(id(lb_s) >= 600.0f ? kg / (id(lb_s) / 3600.0f) : NAN);
                     // Pellets pro Tagesstunde seit 0:00 (erst ab 30 min)
@@ -466,6 +551,53 @@ sensor:
     icon: mdi:grain
     state_class: measurement
     accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_energie_heute
+    name: "Hargassner Heizenergie heute (Schätzung)"
+    unit_of_measurement: "kWh"
+    icon: mdi:radiator
+    device_class: energy
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_leistung_lb
+    name: "Hargassner Kesselleistung im Leistungsbrand (Schätzung)"
+    unit_of_measurement: "kW"
+    icon: mdi:gauge
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_pellets_saison
+    name: "Hargassner Pellets Heizsaison (Schätzung)"
+    unit_of_measurement: "kg"
+    icon: mdi:grain
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_energie_saison
+    name: "Hargassner Heizenergie Heizsaison (Schätzung)"
+    unit_of_measurement: "kWh"
+    icon: mdi:radiator
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 0
     update_interval: never
     filters:
       - throttle: 10s

@@ -287,3 +287,9 @@ Lizenz: MIT (siehe `LICENSE`). Inoffizielles Privatprojekt, nicht mit Hargassner
 Der ESP32 berechnet die Tageswerte selbst (Neubeginn um Mitternacht, bleiben über Neustarts erhalten): Leistungsbrand heute, Kesselstarts, Zündungen mit Zündelement, Reinigungen, Entaschungen, Pellets heute, Pellets pro Stunde Leistungsbrand und Pellets pro Tagesstunde.
 
 Die Pelletsmenge wird **nicht gewogen**: Schneckenlaufzeit heute (Feld 82, 1 Zählschritt = 1 Minute) mal Förderleistung R9 (kg/h) durch 60. **Wer einen anderen Kessel oder einen anderen Wert bei Parameter R9 hat, trägt ihn in Home Assistant bei der Zahl „Hargassner Förderleistung R9“ ein** (Standard 9,2 kg/h; Werkseinstellung 8,7). Die tatsächliche Menge hängt zusätzlich von der Pelletsqualität ab und kann um etwa 10 bis 20 % abweichen; zum Abgleich einmal über eine Woche den Sackverbrauch nachwiegen.
+
+### Heizenergie, Kesselleistung und Heizsaison (Schätzung)
+
+Aus der Pelletsmenge rechnet der ESP32 Wärme: Pellets (kg) mal **Heizwert** mal **Kesselwirkungsgrad**. Beides sind einstellbare Zahlen in Home Assistant („Hargassner Heizwert Pellets“, Standard 4,8 kWh/kg; „Hargassner Kesselwirkungsgrad“, Standard 90 %). Entitäten: Heizenergie heute, Kesselleistung im Leistungsbrand (Mittelwert heute), Pellets und Heizenergie der Heizsaison. Die Heizsaison beginnt am 1. des Monats „Hargassner Heizsaison Beginn Monat“ (Standard 10 = Oktober); bereits vor dem Aufzeichnen verbrauchte Pellets lassen sich in „Hargassner Heizsaison Pellets vorher“ eintragen.
+
+Das ist **keine Messung**: Fehler der Pelletsmenge (R9, Pelletsqualität) und des Wirkungsgrades addieren sich, rechne mit etwa ±20 %. Genau wird es nur mit einem Wärmemengenzähler (Vorlauf, Rücklauf, Durchfluss).
