@@ -353,6 +353,8 @@ interval:
                     // Heizsaison: Jahr des Beginns; bei neuer Saison Summe auf 0
                     int sai_nr = (zt.month >= (int) id(sai_monat).state) ? zt.year : zt.year - 1;
                     if (id(sai_id) != sai_nr) {
+                      // Echter Saisonwechsel (nicht der erste Start): Startwert "vorher" ebenfalls auf 0
+                      if (id(sai_id) >= 0) id(sai_start).make_call().set_value(0).perform();
                       id(sai_id) = sai_nr;
                       id(sai_base) = 0;
                     }
