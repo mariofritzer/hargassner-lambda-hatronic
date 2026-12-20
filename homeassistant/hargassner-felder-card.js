@@ -396,6 +396,11 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .vgp input{width:auto;height:auto}
 .vgi{color:var(--secondary-text-color)}
 .heute{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.esp{font-style:normal;font-size:9px;font-weight:600;line-height:1;margin-left:5px;padding:1px 4px;border-radius:6px;background:rgba(3,169,244,.22);color:var(--primary-color);vertical-align:1px}
+.bkz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;min-width:0}
+.bkz button{display:inline-flex;align-items:center;gap:6px;--mdc-icon-size:18px;max-width:100%}
+.bkz button.sicher{background:rgba(255,152,0,.25);border-color:#ff9800}
+.bki{font-size:11px;color:var(--secondary-text-color);min-width:0;flex:1 1 160px}
 .c.vgd{outline:2px solid var(--primary-color);outline-offset:-2px}
 .c>.ft .vgl{display:none;flex:1;min-width:0;margin:0 6px;font-size:10px;font-weight:600;color:var(--primary-color);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
 .c.vgd>.ft .vgl{display:block}
@@ -627,6 +632,7 @@ class HargassnerFelderCard extends HTMLElement {
     this._hass = hass;
     if (!this._gebaut) return;
     this._aktualisiere();
+    this._bunkerAnzeigen();
     if (!this._histGeladen && !this._histLaeuft) this._ladeVerlauf();
     if (!this._layoutGeladen) this._ladeLayout();
   }
@@ -642,7 +648,7 @@ class HargassnerFelderCard extends HTMLElement {
     if (this._miss[name] && jetzt - this._miss[name] < 30000) return null;
     const ziel = name.toLowerCase();
     for (const eid in hass.states) {
-      if (!(eid.startsWith("sensor.") || eid.startsWith("binary_sensor."))) continue;
+      if (!(eid.startsWith("sensor.") || eid.startsWith("binary_sensor.") || eid.startsWith("number.") || eid.startsWith("button."))) continue;
       const fn = String(hass.states[eid].attributes.friendly_name || "").toLowerCase();
       if (fn === ziel || fn.endsWith(" " + ziel)) {
         this._ids[name] = eid;
@@ -816,13 +822,26 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="leg">' + legende + "</div>" +
       '<div class="sec">Schaltzustände</div><div class="sw"></div>' +
       '<div class="heute-w"><div class="sec">Heute (seit 00:00 Uhr)</div><div class="heute">' +
-      '<div class="tb" data-name="Hargassner Leistungsbrand heute"><small>Leistungsbrand</small><b class="h-lb">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Kesselstarts heute"><small>Kesselstarts</small><b class="h-ks">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Zündungen mit Zündelement heute"><small>Zündungen mit Zündelement</small><b class="h-zu">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Reinigungen heute"><small>Reinigungen</small><b class="h-re">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Entaschungen heute"><small>Entaschungen</small><b class="h-en">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)</small><b class="h-pe">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Pellets pro Stunde Leistungsbrand"><small>Pellets pro Stunde (Leistungsbrand)</small><b class="h-pl">–</b></div></div></div>' +
+      '<div class="tb" data-name="Hargassner Leistungsbrand heute"><small>Leistungsbrand<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-lb">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Kesselstarts heute"><small>Kesselstarts<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-ks">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Zündungen mit Zündelement heute"><small>Zündungen mit Zündelement<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-zu">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Reinigungen heute"><small>Reinigungen<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-re">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Entaschungen heute"><small>Entaschungen<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-en">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-pe">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Pellets pro Stunde Leistungsbrand"><small>Pellets pro Stunde (Leistungsbrand)<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-pl">–</b></div></div></div>' +
+      '<div class="bunker-w"><div class="sec">Pelletbunker (Schätzung)</div><div class="heute bk">' +
+      '<div class="tb" data-name="Hargassner Bunker Stand"><small>Stand<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-st">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Bunker Füllgrad (Schätzung)"><small>Füllgrad<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-fg">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Bunker Reichweite (Schätzung)"><small>Reichweite<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-rw">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Pellets seit Befüllung (Schätzung)"><small>Pellets seit Befüllung<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-sb">–</b></div></div>' +
+      '<div class="bkz"><button class="bkvoll" title="Setzt den Bunkerstand auf die Fassung (nach einer Befüllung bis zur Decke)"><ha-icon icon="mdi:truck-delivery"></ha-icon>Bunker voll gefüllt</button>' +
+      '<span class="bki">Anderer Stand: Kachel „Stand“ antippen und dort den Wert eintragen</span></div>' +
+      '<div class="sec">Einstellungen (Antippen öffnet den Dialog zum Ändern)</div><div class="heute bk">' +
+      '<div class="tb" data-name="Hargassner Bunker Fassung"><small>Bunker Fassung<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-fa">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Förderleistung R9"><small>Förderleistung R9<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-r9">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Heizwert Pellets"><small>Heizwert Pellets<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-hw">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Kesselwirkungsgrad"><small>Kesselwirkungsgrad<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-wg">–</b></div>' +
+      '<div class="tb" data-name="Hargassner Heizsaison Beginn Monat"><small>Heizsaison beginnt im<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-sm">–</b></div></div></div>' +
       '<div class="sec">Felder der pm-Zeile</div>' +
       '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
       '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
@@ -1767,6 +1786,7 @@ class HargassnerFelderCard extends HTMLElement {
     });
     r.querySelector(".kop").addEventListener("click", (ev) => this._kopieren(ev.currentTarget));
     r.querySelector(".exp").addEventListener("click", () => this._exportOeffnen());
+    r.querySelector(".bkvoll").addEventListener("click", (ev) => this._bunkerVoll(ev.currentTarget));
     r.querySelector(".eok").addEventListener("click", () => { if (this._expLaeuft) this._expAbbruch = true; else this._exportStart(); });
     r.querySelector(".enein").addEventListener("click", () => { this._expAbbruch = true; r.querySelector(".edlg").style.display = "none"; });
     r.querySelectorAll(".ep button").forEach((b) => b.addEventListener("click", () => {
@@ -1804,6 +1824,8 @@ class HargassnerFelderCard extends HTMLElement {
     if (!r.querySelector(".heute-w")) return;
     r.querySelectorAll("[data-w]").forEach((b) => b.classList.toggle("on", !!this._set[b.dataset.w]));
     r.querySelector(".heute-w").style.display = this._set.tag ? "" : "none";
+    const bw = r.querySelector(".bunker-w");
+    if (bw) bw.style.display = this._set.tag ? "" : "none";
     r.querySelector(".vgp").style.display = this._set.vergleich ? "" : "none";
     this._grid.classList.toggle("notiz", !!this._set.notizen);
     if (!this._set.vergleich) {
@@ -2091,8 +2113,56 @@ class HargassnerFelderCard extends HTMLElement {
     }
   }
 
+  _bunkerAnzeigen() {
+    const r = this._root;
+    if (!r || !this._hass || !r.querySelector(".bunker-w")) return;
+    const zahl = (name) => {
+      const st = this._st(name);
+      if (!st || st.state === "unavailable" || st.state === "unknown") return null;
+      const n = Number(st.state);
+      return isNaN(n) ? null : n;
+    };
+    const de = (n, d) => n.toLocaleString("de-AT", { maximumFractionDigits: d });
+    const set = (k, v) => {
+      const el = r.querySelector(k);
+      if (el && el.textContent !== v) el.textContent = v;
+    };
+    const mit = (k, name, einheit, d) => { const n = zahl(name); set(k, n == null ? "–" : de(n, d) + (einheit ? " " + einheit : "")); };
+    mit(".b-st", "Hargassner Bunker Stand", "kg", 0);
+    mit(".b-fg", "Hargassner Bunker Füllgrad (Schätzung)", "%", 0);
+    mit(".b-rw", "Hargassner Bunker Reichweite (Schätzung)", "Tage", 0);
+    mit(".b-sb", "Hargassner Pellets seit Befüllung (Schätzung)", "kg", 0);
+    mit(".e-fa", "Hargassner Bunker Fassung", "kg", 0);
+    mit(".e-r9", "Hargassner Förderleistung R9", "kg/h", 1);
+    mit(".e-hw", "Hargassner Heizwert Pellets", "kWh/kg", 2);
+    mit(".e-wg", "Hargassner Kesselwirkungsgrad", "%", 0);
+    const mo = zahl("Hargassner Heizsaison Beginn Monat");
+    const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    set(".e-sm", mo == null ? "–" : (MON[Math.round(mo) - 1] || String(mo)));
+  }
+
+  _bunkerVoll(btn) {
+    if (!this._hass) return;
+    const eid = this._eid("Hargassner Bunker voll gefüllt");
+    if (!eid) { btn.title = "Die Entität „Hargassner Bunker voll gefüllt“ wurde nicht gefunden (ESP-Konfiguration neu geflasht?)"; return; }
+    const txt = btn.lastChild;
+    if (!btn.classList.contains("sicher")) {
+      // zweimal tippen, damit der Stand nicht versehentlich überschrieben wird
+      btn.classList.add("sicher");
+      if (txt) txt.textContent = "Wirklich? Nochmal tippen";
+      clearTimeout(this._bkT);
+      this._bkT = setTimeout(() => { btn.classList.remove("sicher"); if (txt) txt.textContent = "Bunker voll gefüllt"; }, 4000);
+      return;
+    }
+    clearTimeout(this._bkT);
+    btn.classList.remove("sicher");
+    if (txt) txt.textContent = "Bunker voll gefüllt";
+    this._hass.callService("button", "press", { entity_id: eid });
+  }
+
   _tagBerechnen() {
     if (!this._root || !this._hass) return;
+    this._bunkerAnzeigen();
     // Werte vom ESP32 (Entitäten "... heute"), falls vorhanden
     const ent = (name) => {
       const st = this._st(name);
