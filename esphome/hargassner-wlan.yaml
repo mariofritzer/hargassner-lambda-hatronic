@@ -83,6 +83,29 @@ globals:
   - id: st_alt           # vorheriger Kesselstatus (-1 = unbekannt)
     type: int
     initial_value: '-1'
+  # Pelletbunker (Schätzung): Stand zu Tagesbeginn minus Verbrauch heute
+  - id: bk_basis         # Bunkerstand (kg) zu Tagesbeginn
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: bk_init          # 0 = Bunkerstand noch nie gesetzt (wird beim ersten Start auf 4000 kg gesetzt)
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: bk_start         # Bunkerstand (kg) bei der letzten Befüllung bzw. Eingabe
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: bk_avg           # geglätteter Tagesverbrauch (kg pro Tag) für die Reichweite
+    type: float
+    restore_value: true
+    initial_value: '0'
+  - id: bk_stand         # aktueller Bunkerstand (kg), -1 = unbekannt (nur Arbeitsspeicher)
+    type: float
+    initial_value: '-1'
+  - id: kg_now           # Pellets heute (kg), zuletzt berechnet (nur Arbeitsspeicher)
+    type: float
+    initial_value: '0'
 
 time:
   - platform: homeassistant
@@ -149,6 +172,57 @@ number:
     max_value: 12
     step: 1
     mode: box
+
+  # Pelletbunker: Fassungsvermögen bei Befüllung bis zur Decke (geschätzt)
+  - platform: template
+    id: bk_fassung
+    name: "Hargassner Bunker Fassung"
+    unit_of_measurement: "kg"
+    icon: mdi:warehouse
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 6500
+    min_value: 2000
+    max_value: 10000
+    step: 100
+    mode: box
+
+  # Aktueller Bunkerstand (Schätzung). Nach einer Lieferung, die nicht bis zur Decke geht,
+  # hier den Stand eintragen; der ESP zieht den Verbrauch danach laufend ab.
+  - platform: template
+    id: bk_stand_zahl
+    name: "Hargassner Bunker Stand"
+    unit_of_measurement: "kg"
+    icon: mdi:warehouse
+    update_interval: 10s
+    min_value: 0
+    max_value: 10000
+    step: 10
+    mode: box
+    lambda: |-
+      if (id(bk_stand) < 0) return {};
+      return id(bk_stand);
+    set_action:
+      - lambda: |-
+          id(bk_basis) = x + id(kg_now);
+          id(bk_start) = x;
+          id(bk_stand) = x;
+          id(bk_init) = 1;
+
+# Knopf nach einer Befüllung bis zur Decke: setzt den Bunkerstand auf die Fassung
+button:
+  - platform: template
+    name: "Hargassner Bunker voll gefüllt"
+    icon: mdi:truck-delivery
+    on_press:
+      - lambda: |-
+          float fass = id(bk_fassung).state;
+          if (std::isnan(fass) || fass <= 0) fass = 6500.0f;
+          id(bk_basis) = fass + id(kg_now);
+          id(bk_start) = fass;
+          id(bk_stand) = fass;
+          id(bk_init) = 1;
 
 uart:
   id: hg_uart
@@ -314,7 +388,12 @@ interval:
                     int tag = zt.year * 1000 + zt.day_of_year;
                     if (id(pel_tag) != tag) {
                       // Tageswechsel: gestrige Pellets der Heizsaison zuschlagen
-                      if (id(lz_tag) >= 0 && lz >= id(lz_basis)) id(sai_base) += (lz - id(lz_basis)) * r9 / 60.0f;
+                      if (id(lz_tag) >= 0 && lz >= id(lz_basis)) {
+                        float ky = (lz - id(lz_basis)) * r9 / 60.0f;
+                        id(sai_base) += ky;
+                        id(bk_basis) -= ky;   // Bunker: gestrigen Verbrauch abziehen
+                        id(bk_avg) = id(bk_avg) > 0 ? 0.75f * id(bk_avg) + 0.25f * ky : ky;
+                      }
                       id(pel_tag) = tag;
                       id(pel_basis) = pz;
                       id(lz_basis) = lz;
@@ -344,6 +423,25 @@ interval:
                     // Pellets heute = Schneckenlaufzeit heute (min) x Förderleistung R9 (kg/h) / 60
                     float kg = (lz - id(lz_basis)) * r9 / 60.0f;
                     id(s_pellets_heute).publish_state(kg);
+                    id(kg_now) = kg;
+                    // Pelletbunker (Schätzung): beim ersten Start Stand 4000 kg, Tagesverbrauch 22 kg
+                    if (id(bk_init) == 0) {
+                      id(bk_basis) = 4000.0f + kg;
+                      id(bk_start) = 4000.0f;
+                      id(bk_avg) = 22.0f;
+                      id(bk_init) = 1;
+                    }
+                    float stand = id(bk_basis) - kg;
+                    if (stand < 0) stand = 0;
+                    id(bk_stand) = stand;
+                    float fass = id(bk_fassung).state;
+                    if (std::isnan(fass) || fass <= 0) fass = 6500.0f;
+                    float pct = stand / fass * 100.0f;
+                    id(s_bk_pct).publish_state(pct > 100.0f ? 100.0f : pct);
+                    // Reichweite nur bei laufender Heizung (Tagesverbrauch im Mittel mindestens 2 kg)
+                    id(s_bk_tage).publish_state(id(bk_avg) >= 2.0f ? stand / id(bk_avg) : NAN);
+                    float seit = id(bk_start) - stand;
+                    id(s_bk_seit).publish_state(seit < 0 ? 0.0f : seit);
                     id(s_energie_heute).publish_state(kg * kwh_kg);
                     float kg_sai = id(sai_base) + kg;
                     id(s_pellets_saison).publish_state(kg_sai);
@@ -606,6 +704,39 @@ sensor:
     icon: mdi:speedometer-medium
     state_class: measurement
     accuracy_decimals: 2
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_bk_pct
+    name: "Hargassner Bunker Füllgrad (Schätzung)"
+    unit_of_measurement: "%"
+    icon: mdi:gauge
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_bk_tage
+    name: "Hargassner Bunker Reichweite (Schätzung)"
+    unit_of_measurement: "d"
+    icon: mdi:calendar-clock
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: 10s
+
+  - platform: template
+    id: s_bk_seit
+    name: "Hargassner Pellets seit Befüllung (Schätzung)"
+    unit_of_measurement: "kg"
+    icon: mdi:chart-line
+    state_class: measurement
+    accuracy_decimals: 0
     update_interval: never
     filters:
       - throttle: 10s

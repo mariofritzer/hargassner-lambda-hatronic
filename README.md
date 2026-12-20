@@ -293,3 +293,9 @@ Die Pelletsmenge wird **nicht gewogen**: Schneckenlaufzeit heute (Feld 82, 1 Zä
 Aus der Pelletsmenge rechnet der ESP32 Wärme: Pellets (kg) mal **Heizwert** mal **Kesselwirkungsgrad**. Beides sind einstellbare Zahlen in Home Assistant („Hargassner Heizwert Pellets“, Standard 4,8 kWh/kg; „Hargassner Kesselwirkungsgrad“, Standard 90 %). Entitäten: Heizenergie heute, Kesselleistung im Leistungsbrand (Mittelwert heute), Pellets und Heizenergie der Heizsaison. Die Heizsaison beginnt am 1. des Monats „Hargassner Heizsaison Beginn Monat“ (Standard 8 = August, also 1.8. bis 31.7., damit keine Heizperiode zerschnitten wird; im Sommer steht der Kessel auf AUS). Die Saison zählt ab dem Flashen; früher verbrauchte Pellets werden nicht erfasst.
 
 Das ist **keine Messung**: Fehler der Pelletsmenge (R9, Pelletsqualität) und des Wirkungsgrades addieren sich, rechne mit etwa ±20 %. Genau wird es nur mit einem Wärmemengenzähler (Vorlauf, Rücklauf, Durchfluss).
+
+### Pelletbunker (Schätzung)
+
+Wer einen Bunker statt Sackware hat, bekommt den Füllstand aus dem Verbrauch: Der ESP32 zieht die Pellets von heute (siehe oben) laufend vom eingegebenen Bunkerstand ab. Entitäten: „Hargassner Bunker Stand“ (kg, in Home Assistant überschreibbar), „Bunker Füllgrad“, „Bunker Reichweite“ (Tage bei dem in den letzten Tagen geglätteten Tagesverbrauch, nur bei laufender Heizung), „Pellets seit Befüllung“, dazu die Zahl „Bunker Fassung“ (Standard 6500 kg) und der Knopf „Bunker voll gefüllt“. Nach einer Lieferung bis zur Decke den Knopf drücken, sonst den Stand von Hand eintragen. Beim ersten Start wird der Stand auf 4000 kg gesetzt: einmal korrigieren.
+
+Der Stand ist nur so genau wie die Pelletsmenge (R9, ±20 % und mehr). **Abgleich:** Wurde bis zur Decke gefüllt, entspricht die Liefermenge dem Verbrauch seit der letzten Füllung bis zur Decke. R9 neu = R9 alt mal Liefermenge durch „Pellets seit Befüllung“ des ESP.
