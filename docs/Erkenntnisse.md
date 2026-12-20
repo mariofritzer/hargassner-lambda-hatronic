@@ -97,6 +97,13 @@ Die gelesenen Parameter (Werte dieser Anlage und Werkswerte) stehen in `Paramete
 - Feld 23 als Integrator der Sauerstoffregelung: nicht bestätigt.
 - Vorschlag, den Parameter T75 um 1 % zu ändern: nicht gemacht, Parameter werden nicht verstellt.
 
+## Textmeldungen (z-Zeilen)
+
+Die z-Zeilen enthalten Klartext-Meldungen mit Uhrzeit. Zwei Beobachtungen aus 16. bis 20.12.2026 (geklärt, Deutung teils offen):
+
+- **„GSM Reset“ jede Nacht um 00:00:00.** Die Steuerung meldet täglich einen Reset eines GSM-Teils. Beim Anlagenbesitzer ist kein GSM-Modul bekannt, ein Zusammenhang mit einem tatsächlich verbauten Modul ist nicht belegt. Die Meldung stört den Betrieb nicht (Kesselstatus unverändert).
+- **Parameteränderungen werden protokolliert.** Wird ein Parameter am Kessel geändert, erscheinen zwei Meldungen: „Pa A: <Parameter> = <Wert>“ und „Pa N: <Parameter> = <Wert>“ (Beispiel 17.12. um 12:16 bis 12:18: A5 und A15, jeweils auf einen anderen Wert und zurück). Damit lässt sich in den Daten nachvollziehen, ob und wann etwas verstellt wurde. Das ist nützlich, um Messreihen (zum Beispiel zur Reinigung nach Q12) von Eingriffen zu trennen.
+
 ## Offene Fragen
 
 1. Was „K“ inhaltlich regelt (Reglerausgang?) und wann er steigt oder fällt. Warum fällt er beim Start des Leistungsbrands von 79 auf 57?
