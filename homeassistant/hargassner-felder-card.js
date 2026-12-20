@@ -395,9 +395,13 @@ input{font:inherit;font-size:13px;height:30px;box-sizing:border-box;width:130px;
 .vgp label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .vgp input{width:auto;height:auto}
 .vgi{color:var(--secondary-text-color)}
-.heute{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.heute{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
 .heute .tb{padding:5px 8px}
-.heute .tb small{font-size:10.5px}
+.heute .tb small{font-size:10.5px;line-height:1.25;min-height:2.5em}
+.heute .tb small.b-rwd{min-height:0}
+.vr{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.vr b{flex:1;min-width:0}
+.vr .esp{flex:none;margin:0}
 .heute .tb b{font-size:13px}
 .shd{display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;--mdc-icon-size:18px;min-width:0}
 .shd ha-icon{flex:none;transition:transform .15s}
@@ -830,25 +834,25 @@ class HargassnerFelderCard extends HTMLElement {
       '<div class="leg">' + legende + "</div>" +
       '<div class="sec">Schaltzustände</div><div class="sw"></div>' +
       '<div class="heute-w"><div class="sec shd" data-z="heute" title="Antippen zum Auf- und Zuklappen"><ha-icon icon="mdi:chevron-down"></ha-icon><span class="st">Heute (seit 00:00 Uhr)</span><span class="ssum"></span></div><div class="heute">' +
-      '<div class="tb" data-name="Hargassner Leistungsbrand heute"><small>Leistungsbrand<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-lb">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Kesselstarts heute"><small>Kesselstarts<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-ks">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Zündungen mit Zündelement heute"><small>Zündungen mit Zündelement<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-zu">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Reinigungen heute"><small>Reinigungen<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-re">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Entaschungen heute"><small>Entaschungen<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-en">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-pe">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Pellets pro Stunde Leistungsbrand"><small>Pellets pro Stunde (Leistungsbrand)<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="h-pl">–</b></div></div></div>' +
+      '<div class="tb" data-name="Hargassner Leistungsbrand heute"><small>Leistungsbrand</small><div class="vr"><b class="h-lb">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Kesselstarts heute"><small>Kesselstarts</small><div class="vr"><b class="h-ks">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Zündungen mit Zündelement heute"><small>Zündungen mit Zündelement</small><div class="vr"><b class="h-zu">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Reinigungen heute"><small>Reinigungen</small><div class="vr"><b class="h-re">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Entaschungen heute"><small>Entaschungen</small><div class="vr"><b class="h-en">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Pellets heute (Schätzung)"><small>Pellets heute (Schätzung)</small><div class="vr"><b class="h-pe">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Pellets pro Stunde Leistungsbrand"><small>Pellets pro Stunde (Leistungsbrand)</small><div class="vr"><b class="h-pl">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div></div></div>' +
       '<div class="bunker-w"><div class="sec shd" data-z="bunker" title="Antippen zum Auf- und Zuklappen"><ha-icon icon="mdi:chevron-down"></ha-icon><span class="st">Pelletbunker (Schätzung)</span><span class="ssum"></span></div><div class="heute bk">' +
-      '<div class="tb" data-name="Hargassner Bunker Stand"><small>Stand<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-st">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Bunker Füllgrad (Schätzung)"><small>Füllgrad<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-fg">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Bunker Reichweite (Schätzung)"><small>Reichweite<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-rw">–</b><small class="b-rwd"></small></div>' +
-      '<div class="tb" data-name="Hargassner Pellets seit Befüllung (Schätzung)"><small>Pellets seit Befüllung<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="b-sb">–</b></div>' +
-      '<div class="tb bkv" title="Setzt den Bunkerstand auf die Fassung (nach einer Befüllung bis zur Decke). Zweimal tippen. Anderer Stand: Kachel Stand antippen und den Wert eintragen"><small>Bunker<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b>voll gefüllt</b></div></div></div>' +
+      '<div class="tb" data-name="Hargassner Bunker Stand"><small>Stand</small><div class="vr"><b class="b-st">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Bunker Füllgrad (Schätzung)"><small>Füllgrad</small><div class="vr"><b class="b-fg">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Bunker Reichweite (Schätzung)"><small>Reichweite</small><div class="vr"><b class="b-rw">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div><small class="b-rwd"></small></div>' +
+      '<div class="tb" data-name="Hargassner Pellets seit Befüllung (Schätzung)"><small>Pellets seit Befüllung</small><div class="vr"><b class="b-sb">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb bkv" title="Setzt den Bunkerstand auf die Fassung (nach einer Befüllung bis zur Decke). Zweimal tippen. Anderer Stand: Kachel Stand antippen und den Wert eintragen"><small>Bunker</small><div class="vr"><b>voll gefüllt</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div></div></div>' +
       '<div class="einst-w"><div class="sec shd" data-z="einst" title="Antippen zum Auf- und Zuklappen"><ha-icon icon="mdi:chevron-down"></ha-icon><span class="st">Einstellungen</span><span class="ssum"></span></div><div class="heute bk">' +
-      '<div class="tb" data-name="Hargassner Bunker Fassung"><small>Bunker Fassung<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-fa">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Förderleistung R9"><small>Förderleistung R9<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-r9">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Heizwert Pellets"><small>Heizwert Pellets<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-hw">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Kesselwirkungsgrad"><small>Kesselwirkungsgrad<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-wg">–</b></div>' +
-      '<div class="tb" data-name="Hargassner Heizsaison Beginn Monat"><small>Heizsaison beginnt im<i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></small><b class="e-sm">–</b></div></div></div>' +
+      '<div class="tb" data-name="Hargassner Bunker Fassung"><small>Bunker Fassung</small><div class="vr"><b class="e-fa">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Förderleistung R9"><small>Förderleistung R9</small><div class="vr"><b class="e-r9">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Heizwert Pellets"><small>Heizwert Pellets</small><div class="vr"><b class="e-hw">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Kesselwirkungsgrad"><small>Kesselwirkungsgrad</small><div class="vr"><b class="e-wg">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div>' +
+      '<div class="tb" data-name="Hargassner Heizsaison Beginn Monat"><small>Heizsaison beginnt im</small><div class="vr"><b class="e-sm">–</b><i class="esp" title="Wert wird vom ESP32 berechnet (nicht vom Kessel gemeldet)">ESP</i></div></div></div></div>' +
       '<div class="sec">Felder der pm-Zeile</div>' +
       '<div class="vgp"><button class="snap">Momentaufnahme speichern</button><button class="snapx">Löschen</button>' +
       '<label><input type="checkbox" class="nurg"> nur Geänderte zeigen</label><span class="vgi"></span></div>' +
@@ -2207,7 +2211,7 @@ class HargassnerFelderCard extends HTMLElement {
     if (!kachel.classList.contains("sicher")) {
       // zweimal tippen, damit der Stand nicht versehentlich überschrieben wird
       kachel.classList.add("sicher");
-      b.textContent = "Nochmal tippen";
+      b.textContent = "Sicher?";
       clearTimeout(this._bkT);
       this._bkT = setTimeout(() => { kachel.classList.remove("sicher"); b.textContent = "voll gefüllt"; }, 4000);
       return;
